@@ -506,21 +506,113 @@ const COMMON_MUSCLE_MAP = {
   'Levator scapulae': { pt: 'Músculo Levantador da Escápula', la: 'Musculus levator scapulae' },
   'Rectus abdominis': { pt: 'Músculo Reto do Abdome', la: 'Musculus rectus abdominis' },
   'External oblique': { pt: 'Músculo Oblíquo Externo do Abdome', la: 'Musculus obliquus externus abdominis' },
+  'External abdominal oblique': { pt: 'Músculo Oblíquo Externo do Abdome', la: 'Musculus obliquus externus abdominis' },
   'Internal oblique': { pt: 'Músculo Oblíquo Interno do Abdome', la: 'Musculus obliquus internus abdominis' },
+  'Internal abdominal oblique': { pt: 'Músculo Oblíquo Interno do Abdome', la: 'Musculus obliquus internus abdominis' },
   'Transversus abdominis': { pt: 'Músculo Transverso do Abdome', la: 'Musculus transversus abdominis' },
+  'Quadratus lumborum': { pt: 'Músculo Quadrado Lombar', la: 'Musculus quadratus lumborum' },
   'Gluteus maximus': { pt: 'Músculo Glúteo Máximo', la: 'Musculus gluteus maximus' },
   'Gluteus medius': { pt: 'Músculo Glúteo Médio', la: 'Musculus gluteus medius' },
   'Gluteus minimus': { pt: 'Músculo Glúteo Mínimo', la: 'Musculus gluteus minimus' },
-  'Gastrocnemius': { pt: 'Músculo Gastrocnêmio', la: 'Musculus gastrocnemius' },
-  'Soleus': { pt: 'Músculo Sóleo', la: 'Musculus soleus' },
-  'Sartorius': { pt: 'Músculo Sartório', la: 'Musculus sartorius' },
-  'Sternocleidomastoid': { pt: 'Músculo Esternocleidomastóideo', la: 'Musculus sternocleidomastoideus' },
-  'Trapezius': { pt: 'Músculo Trapézio', la: 'Musculus trapezius' },
-  'Deltoid': { pt: 'Músculo Deltoide', la: 'Musculus deltoideus' },
-  'Biceps brachii': { pt: 'Músculo Bíceps Braquial', la: 'Musculus biceps brachii' },
-  'Triceps brachii': { pt: 'Músculo Tríceps Braquial', la: 'Musculus triceps brachii' },
+  Piriformis: { pt: 'Músculo Piriforme', la: 'Musculus piriformis' },
+  'Tensor fasciae latae': { pt: 'Músculo Tensor da Fáscia Lata', la: 'Musculus tensor fasciae latae' },
+  'Psoas major': { pt: 'Músculo Psoas Maior', la: 'Musculus psoas major' },
+  Iliacus: { pt: 'Músculo Ilíaco', la: 'Musculus iliacus' },
   'Rectus femoris': { pt: 'Músculo Reto Femoral', la: 'Musculus rectus femoris' },
-  'Masseter': { pt: 'Músculo Masseter', la: 'Musculus masseter' },
+  'Vastus lateralis': { pt: 'Músculo Vasto Lateral', la: 'Musculus vastus lateralis' },
+  'Vastus medialis': { pt: 'Músculo Vasto Medial', la: 'Musculus vastus medialis' },
+  'Vastus intermedius': { pt: 'Músculo Vasto Intermédio', la: 'Musculus vastus intermedius' },
+  Sartorius: { pt: 'Músculo Sartório', la: 'Musculus sartorius' },
+  Gracilis: { pt: 'Músculo Grácil', la: 'Musculus gracilis' },
+  Pectineus: { pt: 'Músculo Pectíneo', la: 'Musculus pectineus' },
+  'Adductor longus': { pt: 'Músculo Adutor Longo', la: 'Musculus adductor longus' },
+  'Adductor brevis': { pt: 'Músculo Adutor Curto', la: 'Musculus adductor brevis' },
+  'Adductor magnus': { pt: 'Músculo Adutor Magno', la: 'Musculus adductor magnus' },
+  'Biceps femoris': { pt: 'Músculo Bíceps Femoral', la: 'Musculus biceps femoris' },
+  Semitendinosus: { pt: 'Músculo Semitendíneo', la: 'Musculus semitendinosus' },
+  Semimembranosus: { pt: 'Músculo Semimembranáceo', la: 'Musculus semimembranosus' },
+  'Tibialis anterior': { pt: 'Músculo Tibial Anterior', la: 'Musculus tibialis anterior' },
+  'Tibialis posterior': { pt: 'Músculo Tibial Posterior', la: 'Musculus tibialis posterior' },
+  Gastrocnemius: { pt: 'Músculo Gastrocnêmio', la: 'Musculus gastrocnemius' },
+  Soleus: { pt: 'Músculo Sóleo', la: 'Musculus soleus' },
+  Sternocleidomastoid: { pt: 'Músculo Esternocleidomastóideo', la: 'Musculus sternocleidomastoideus' },
+  Platysma: { pt: 'Músculo Platisma', la: 'Platysma' },
+  Trapezius: { pt: 'Músculo Trapézio', la: 'Musculus trapezius' },
+  Deltoid: { pt: 'Músculo Deltoide', la: 'Musculus deltoideus' },
+  Supraspinatus: { pt: 'Músculo Supraespinal', la: 'Musculus supraspinatus' },
+  Infraspinatus: { pt: 'Músculo Infraespinal', la: 'Musculus infraspinatus' },
+  Subscapularis: { pt: 'Músculo Subescapular', la: 'Musculus subscapularis' },
+  'Teres major': { pt: 'Músculo Redondo Maior', la: 'Musculus teres major' },
+  'Teres minor': { pt: 'Músculo Redondo Menor', la: 'Musculus teres minor' },
+  'Biceps brachii': { pt: 'Músculo Bíceps Braquial', la: 'Musculus biceps brachii' },
+  Brachialis: { pt: 'Músculo Braquial', la: 'Musculus brachialis' },
+  Coracobrachialis: { pt: 'Músculo Coracobraquial', la: 'Musculus coracobrachialis' },
+  'Triceps brachii': { pt: 'Músculo Tríceps Braquial', la: 'Musculus triceps brachii' },
+  Brachioradialis: { pt: 'Músculo Braquiorradial', la: 'Musculus brachioradialis' },
+  'Pronator teres': { pt: 'Músculo Pronador Redondo', la: 'Musculus pronator teres' },
+  Supinator: { pt: 'Músculo Supinador', la: 'Musculus supinator' },
+  Masseter: { pt: 'Músculo Masseter', la: 'Musculus masseter' },
+  Temporalis: { pt: 'Músculo Temporal', la: 'Musculus temporalis' },
+  Buccinator: { pt: 'Músculo Bucinador', la: 'Musculus buccinator' },
+};
+
+const COMMON_VESSEL_MAP = {
+  'Axillary vein': { pt: 'Veia Axilar', la: 'Vena axillaris' },
+  'Axillary artery': { pt: 'Artéria Axilar', la: 'Arteria axillaris' },
+  'Subclavian vein': { pt: 'Veia Subclávia', la: 'Vena subclavia' },
+  'Subclavian artery': { pt: 'Artéria Subclávia', la: 'Arteria subclavia' },
+  'Brachial vein': { pt: 'Veia Braquial', la: 'Vena brachialis' },
+  'Brachial artery': { pt: 'Artéria Braquial', la: 'Arteria brachialis' },
+  'Radial vein': { pt: 'Veia Radial', la: 'Vena radialis' },
+  'Radial artery': { pt: 'Artéria Radial', la: 'Arteria radialis' },
+  'Ulnar vein': { pt: 'Veia Ulnar', la: 'Vena ulnaris' },
+  'Ulnar artery': { pt: 'Artéria Ulnar', la: 'Arteria ulnaris' },
+  'Cephalic vein': { pt: 'Veia Cefálica', la: 'Vena cephalica' },
+  'Basilic vein': { pt: 'Veia Basílica', la: 'Vena basilica' },
+  'Internal jugular vein': { pt: 'Veia Jugular Interna', la: 'Vena jugularis interna' },
+  'External jugular vein': { pt: 'Veia Jugular Externa', la: 'Vena jugularis externa' },
+  'Internal carotid artery': { pt: 'Artéria Carótida Interna', la: 'Arteria carotis interna' },
+  'External carotid artery': { pt: 'Artéria Carótida Externa', la: 'Arteria carotis externa' },
+  'Left common carotid artery': { pt: 'Artéria Carótida Comum Esquerda', la: 'Arteria carotis communis sinistra' },
+  'Right common carotid artery': { pt: 'Artéria Carótida Comum Direita', la: 'Arteria carotis communis dextra' },
+  'Vertebral artery': { pt: 'Artéria Vertebral', la: 'Arteria vertebralis' },
+  'Femoral artery': { pt: 'Artéria Femoral', la: 'Arteria femoralis' },
+  'Deep femoral artery': { pt: 'Artéria Femoral Profunda', la: 'Arteria profunda femoris' },
+  'Femoral vein': { pt: 'Veia Femoral', la: 'Vena femoralis' },
+  'Great saphenous vein': { pt: 'Veia Safena Magna', la: 'Vena saphena magna' },
+  'Small saphenous vein': { pt: 'Veia Safena Parva', la: 'Vena saphena parva' },
+  'Popliteal artery': { pt: 'Artéria Poplítea', la: 'Arteria poplitea' },
+  'Popliteal vein': { pt: 'Veia Poplítea', la: 'Vena poplitea' },
+  'Anterior tibial artery': { pt: 'Artéria Tibial Anterior', la: 'Arteria tibialis anterior' },
+  'Posterior tibial artery': { pt: 'Artéria Tibial Posterior', la: 'Arteria tibialis posterior' },
+  'Common iliac artery': { pt: 'Artéria Ilíaca Comum', la: 'Arteria iliaca communis' },
+  'External iliac artery': { pt: 'Artéria Ilíaca Externa', la: 'Arteria iliaca externa' },
+  'Internal iliac artery': { pt: 'Artéria Ilíaca Interna', la: 'Arteria iliaca interna' },
+  'Common iliac vein': { pt: 'Veia Ilíaca Comum', la: 'Vena iliaca communis' },
+  'External iliac vein': { pt: 'Veia Ilíaca Externa', la: 'Vena iliaca externa' },
+  'Internal iliac vein': { pt: 'Veia Ilíaca Interna', la: 'Vena iliaca interna' },
+  'Renal artery': { pt: 'Artéria Renal', la: 'Arteria renalis' },
+  'Renal vein': { pt: 'Veia Renal', la: 'Vena renalis' },
+  'Superior mesenteric artery': { pt: 'Artéria Mesentérica Superior', la: 'Arteria mesenterica superior' },
+  'Inferior mesenteric artery': { pt: 'Artéria Mesentérica Inferior', la: 'Arteria mesenterica inferior' },
+  'Splenic artery': { pt: 'Artéria Esplênica', la: 'Arteria splenica' },
+  'Celiac trunk': { pt: 'Tronco Celíaco', la: 'Truncus coeliacus' },
+  'Azygos vein': { pt: 'Veia Ázigo', la: 'Vena azygos' },
+  'Hepatic portal vein': { pt: 'Veia Porta Hepática', la: 'Vena portae hepatis' },
+  'Left coronary artery': { pt: 'Artéria Coronária Esquerda', la: 'Arteria coronaria sinistra' },
+  'Right coronary artery': { pt: 'Artéria Coronária Direita', la: 'Arteria coronaria dextra' },
+  'Great cardiac vein': { pt: 'Veia Cardíaca Magna', la: 'Vena cardiaca magna' },
+  'Middle cardiac vein': { pt: 'Veia Cardíaca Média', la: 'Vena cardiaca media' },
+  'Left atrium': { pt: 'Átrio Esquerdo', la: 'Atrium sinistrum' },
+  'Right atrium': { pt: 'Átrio Direito', la: 'Atrium dextrum' },
+  'Left ventricle': { pt: 'Ventrículo Esquerdo', la: 'Ventriculus sinister' },
+  'Right ventricle': { pt: 'Ventrículo Direito', la: 'Ventriculus dexter' },
+  'Abdominal aorta': { pt: 'Aorta Abdominal', la: 'Aorta abdominalis' },
+  'Ascending aorta': { pt: 'Aorta Ascendente', la: 'Aorta ascendens' },
+  'Thoracic aorta': { pt: 'Aorta Torácica', la: 'Aorta thoracica' },
+  'Aortic arch': { pt: 'Arco da Aorta', la: 'Arcus aortae' },
+  'Superior vena cava': { pt: 'Veia Cava Superior', la: 'Vena cava superior' },
+  'Inferior vena cava': { pt: 'Veia Cava Inferior', la: 'Vena cava inferior' },
 };
 
 function translateNonSkeletalStructure(baseName, system) {
@@ -541,6 +633,9 @@ function translateNonSkeletalStructure(baseName, system) {
     if (commonMatch) {
       return { pt: commonMatch.pt, en: cleanBase, la: commonMatch.la, region, group };
     }
+
+    const trailingMuscle = cleanBase.match(/^(.+?)\s+muscles?$/i);
+    let la = trailingMuscle ? `Musculus ${trailingMuscle[1].toLowerCase()}` : cleanBase;
 
     let pt = cleanBase
       .replace(/Sternocostal head of pectoralis major muscle/gi, 'Cabeça Esternocostal do Músculo Peitoral Maior')
@@ -568,8 +663,6 @@ function translateNonSkeletalStructure(baseName, system) {
       .replace(/vastus medialis/gi, 'Vasto Medial')
       .replace(/vastus intermedius/gi, 'Vasto Intermédio')
       .replace(/gastrocnemius/gi, 'Gastrocnêmio')
-      .replace(/muscles/gi, 'Músculos')
-      .replace(/muscle/gi, 'Músculo')
       .replace(/bursa/gi, 'Bolsa Sinovial')
       .replace(/fascia/gi, 'Fáscia')
       .replace(/aponeurosis/gi, 'Aponeurose')
@@ -585,33 +678,36 @@ function translateNonSkeletalStructure(baseName, system) {
       .replace(/\blateral\b/gi, 'Lateral')
       .replace(/\bmedial\b/gi, 'Medial');
 
-    return { pt, en: cleanBase, la: cleanBase, region, group };
+    // Coloca "Músculo(s)" no início em português quando o nome terminava com "muscle(s)"
+    if (/\s+muscles$/i.test(pt)) {
+      pt = `Músculos ${pt.replace(/\s+muscles$/i, '').trim()}`;
+    } else if (/\s+muscle$/i.test(pt)) {
+      pt = `Músculo ${pt.replace(/\s+muscle$/i, '').trim()}`;
+    }
+
+    return { pt, en: cleanBase, la, region, group };
   }
 
   if (system === 'vascular') {
     const isVein = /vein|vena|venous|sinus/i.test(cleanBase);
     const isArtery = /artery|arteria|aorta|trunk|branch/i.test(cleanBase);
     const group = isVein ? 'vein' : isArtery ? 'artery' : 'heart_vessel';
-    const pt = cleanBase
-      .replace(/Left atrium/gi, 'Átrio Esquerdo')
-      .replace(/Right atrium/gi, 'Átrio Direito')
-      .replace(/Left ventricle/gi, 'Ventrículo Esquerdo')
-      .replace(/Right ventricle/gi, 'Ventrículo Direito')
-      .replace(/Abdominal aorta/gi, 'Aorta Abdominal')
-      .replace(/Ascending aorta/gi, 'Aorta Ascendente')
-      .replace(/Thoracic aorta/gi, 'Aorta Torácica')
-      .replace(/Aortic arch/gi, 'Arco da Aorta')
-      .replace(/Superior vena cava/gi, 'Veia Cava Superior')
-      .replace(/Inferior vena cava/gi, 'Veia Cava Inferior')
+
+    const exactVessel = COMMON_VESSEL_MAP[cleanBase];
+    if (exactVessel) {
+      return { pt: exactVessel.pt, en: cleanBase, la: exactVessel.la, region, group };
+    }
+
+    let la = cleanBase;
+    const trailingVein = cleanBase.match(/^(.+?)\s+vein$/i);
+    const trailingArtery = cleanBase.match(/^(.+?)\s+artery$/i);
+    if (trailingVein) la = `Vena ${trailingVein[1].toLowerCase()}`;
+    else if (trailingArtery) la = `Arteria ${trailingArtery[1].toLowerCase()}`;
+
+    let pt = cleanBase
       .replace(/papillary muscle/gi, 'Músculo Papilar')
       .replace(/semilunar leaflet/gi, 'Cúspide Semilunar')
       .replace(/leaflet/gi, 'Cúspide')
-      .replace(/arteries/gi, 'Artérias')
-      .replace(/artery/gi, 'Artéria')
-      .replace(/veins/gi, 'Veias')
-      .replace(/vein/gi, 'Veia')
-      .replace(/branches/gi, 'Ramos')
-      .replace(/branch/gi, 'Ramo')
       .replace(/pulmonary valve/gi, 'Valva Pulmonar')
       .replace(/atrioventricular valve/gi, 'Valva Atrioventricular')
       .replace(/pulmonary/gi, 'Pulmonar')
@@ -619,11 +715,19 @@ function translateNonSkeletalStructure(baseName, system) {
       .replace(/cardiac/gi, 'Cardíaca')
       .replace(/carotid/gi, 'Carótida')
       .replace(/jugular/gi, 'Jugular')
+      .replace(/axillary/gi, 'Axilar')
+      .replace(/brachial/gi, 'Braquial')
+      .replace(/subclavian/gi, 'Subclávia')
       .replace(/femoral/gi, 'Femoral')
+      .replace(/popliteal/gi, 'Poplítea')
       .replace(/saphenous/gi, 'Safena')
+      .replace(/iliac/gi, 'Ilíaca')
+      .replace(/renal/gi, 'Renal')
       .replace(/left lung/gi, 'Pulmão Esquerdo')
       .replace(/right lung/gi, 'Pulmão Direito')
       .replace(/heart/gi, 'Coração')
+      .replace(/branches/gi, 'Ramos')
+      .replace(/branch/gi, 'Ramo')
       .replace(/\bof\b/gi, 'de')
       .replace(/\bsuperior\b/gi, 'Superior')
       .replace(/\binferior\b/gi, 'Inferior')
@@ -634,7 +738,18 @@ function translateNonSkeletalStructure(baseName, system) {
       .replace(/\bexternal\b/gi, 'Externa')
       .replace(/\bleft\b/gi, 'Esquerda')
       .replace(/\bright\b/gi, 'Direita');
-    return { pt, en: cleanBase, la: cleanBase, region, group };
+
+    if (/\s+arteries$/i.test(pt)) {
+      pt = `Artérias ${pt.replace(/\s+arteries$/i, '').trim()}`;
+    } else if (/\s+artery$/i.test(pt)) {
+      pt = `Artéria ${pt.replace(/\s+artery$/i, '').trim()}`;
+    } else if (/\s+veins$/i.test(pt)) {
+      pt = `Veias ${pt.replace(/\s+veins$/i, '').trim()}`;
+    } else if (/\s+vein$/i.test(pt)) {
+      pt = `Veia ${pt.replace(/\s+vein$/i, '').trim()}`;
+    }
+
+    return { pt, en: cleanBase, la, region, group };
   }
 
   // Sistema visceral / órgãos
@@ -723,6 +838,39 @@ export function isFasciaOrBursa(name) {
   );
 }
 
+function formatPortugueseSide(ptBase, side) {
+  if (!side) return '';
+  if (/^(Artérias|Veias|Células)\b/i.test(ptBase)) {
+    return side === 'l' ? ' Esquerdas' : ' Direitas';
+  }
+  if (/^(Ossos|Músculos|Ramos)\b/i.test(ptBase)) {
+    return side === 'l' ? ' Esquerdos' : ' Direitos';
+  }
+  const isFeminine =
+    /^(Artéria|Veia|Clavícula|Escápula|Patela|Tíbia|Fíbula|Ulna|Costela|Cartilagem|Falange|Maxila|Concha|Bigorna|Fáscia|Bolsa|Aponeurose|Cabeça|Porção|Glândula|Cúspide|Valva|Pelve|Primeira|Segunda|Terceira|Quarta|Quinta|Sexta|Sétima|Oitava|Nona|Décima)\b/i.test(
+      ptBase,
+    );
+  if (isFeminine) {
+    return side === 'l' ? ' Esquerda' : ' Direita';
+  }
+  return side === 'l' ? ' Esquerdo' : ' Direito';
+}
+
+function formatLatinSide(laBase, side) {
+  if (!side) return '';
+  if (
+    /^(Arteria|Vena|Clavicula|Scapula|Patella|Tibia|Fibula|Ulna|Costa|Maxilla|Cartilago|Phalanx|Glandula|Fascia|Bursa|Concha|Aponeurosis)\b/i.test(
+      laBase,
+    )
+  ) {
+    return side === 'l' ? ' sinistra' : ' dextra';
+  }
+  if (/^(Femur|Os\b|Ligamentum|Retinaculum|Septum)\b/i.test(laBase)) {
+    return side === 'l' ? ' sinistrum' : ' dextrum';
+  }
+  return side === 'l' ? ' sinister' : ' dexter';
+}
+
 /**
  * Resolve dinamicamente qualquer nome de malha vindo do Z-Anatomy (.glb)
  * para um objeto completo compatível com o painel de detalhes e busca multilíngue.
@@ -746,13 +894,15 @@ export function resolveDynamicAnatomyEntry(meshName, system = 'skeletal') {
       ? (exact ?? translatePatternBone(baseName))
       : translateNonSkeletalStructure(baseName, system);
 
-  const sidePt = side === 'l' ? ' Esquerdo(a)' : side === 'r' ? ' Direito(a)' : '';
+  const ptBase = pattern ? pattern.pt : baseName;
+  const laBase = pattern ? pattern.la : baseName;
+  const sidePt = formatPortugueseSide(ptBase, side);
   const sideEn = side === 'l' ? 'Left ' : side === 'r' ? 'Right ' : '';
-  const sideLa = side === 'l' ? ' sinister' : side === 'r' ? ' dexter' : '';
+  const sideLa = formatLatinSide(laBase, side);
 
-  const ptName = pattern ? `${pattern.pt}${sidePt}` : `${baseName}${sidePt}`;
+  const ptName = `${ptBase}${sidePt}`;
   const enName = `${sideEn}${pattern?.en ?? baseName}`;
-  const laName = pattern ? `${pattern.la}${sideLa}` : baseName;
+  const laName = `${laBase}${sideLa}`;
   const group = pattern?.group ?? (system === 'skeletal' ? 'skull' : 'muscle');
   const region = pattern?.region ?? 'trunk';
   const desc = GROUP_DESCRIPTIONS[group] ?? GROUP_DESCRIPTIONS.skull;

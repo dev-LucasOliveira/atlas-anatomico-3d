@@ -13,7 +13,7 @@ import { isFasciaOrBursa } from './utils/zAnatomyCatalog';
 const SECTION_PRESETS = {
   bones: {
     skeletal: { visible: true, opacity: 1 },
-    muscular: { visible: false, opacity: 0.85 },
+    muscular: { visible: false, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
     organs: { visible: false, opacity: 0.95 },
   },
@@ -25,13 +25,13 @@ const SECTION_PRESETS = {
   },
   vessels: {
     skeletal: { visible: false, opacity: 1 },
-    muscular: { visible: false, opacity: 0.85 },
+    muscular: { visible: false, opacity: 1 },
     vascular: { visible: true, opacity: 1 },
     organs: { visible: false, opacity: 0.95 },
   },
   organs: {
     skeletal: { visible: false, opacity: 1 },
-    muscular: { visible: false, opacity: 0.85 },
+    muscular: { visible: false, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
     organs: { visible: true, opacity: 1 },
   },
@@ -266,6 +266,7 @@ export function App() {
       <LayersPanel
         language={language}
         layers={layers}
+        activatedSystems={activatedSystems}
         catalog={activeCatalog}
         availableGlbs={availableGlbs}
         showFascia={showFascia}

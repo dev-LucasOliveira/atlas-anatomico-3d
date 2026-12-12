@@ -1,5 +1,5 @@
-export const DEFAULT_CAMERA_POS = [0, 1.15, 2.35];
-export const DEFAULT_CAMERA_TARGET = [0, 0.96, 0];
+export const DEFAULT_CAMERA_POS = [0, 1.05, 2.65];
+export const DEFAULT_CAMERA_TARGET = [0, 0.9, 0];
 
 export function getPresetCamera(preset) {
   switch (preset) {
@@ -7,11 +7,11 @@ export function getPresetCamera(preset) {
     case 'reset':
       return { position: DEFAULT_CAMERA_POS, target: DEFAULT_CAMERA_TARGET };
     case 'back':
-      return { position: [0, 1.15, -2.35], target: DEFAULT_CAMERA_TARGET };
+      return { position: [0, 1.05, -2.65], target: DEFAULT_CAMERA_TARGET };
     case 'right':
-      return { position: [-2.25, 1.1, 0], target: DEFAULT_CAMERA_TARGET };
+      return { position: [-2.55, 1.02, 0], target: DEFAULT_CAMERA_TARGET };
     case 'left':
-      return { position: [2.25, 1.1, 0], target: DEFAULT_CAMERA_TARGET };
+      return { position: [2.55, 1.02, 0], target: DEFAULT_CAMERA_TARGET };
   }
 }
 

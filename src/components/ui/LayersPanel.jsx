@@ -12,6 +12,7 @@ const SYSTEM_META = [
 export function LayersPanel({
   language,
   layers,
+  activatedSystems,
   catalog,
   availableGlbs,
   showFascia,
@@ -94,7 +95,9 @@ export function LayersPanel({
                       <p className="text-[10px] text-slate-400">
                         {isMissingGlb
                           ? `Exportar ${fileName} no Blender`
-                          : `${countBySystem[id]} itens`}
+                          : hasGlb && !activatedSystems?.[id]
+                            ? t.clickToLoadLabel
+                            : t.itemsCountLabel(countBySystem[id])}
                       </p>
                     </div>
                   </button>

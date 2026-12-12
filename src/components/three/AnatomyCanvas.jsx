@@ -69,7 +69,11 @@ function FloatingLabel({ structure, activeLandmark, language, showLatinSubtitle 
   const showLatin = showLatinSubtitle && language !== 'la' && latinName !== primaryName;
 
   return (
-    <Html position={[x, y + 0.05, z]} center style={{ pointerEvents: 'none' }}>
+    <Html
+      position={[x, y + (activeLandmark ? 0.085 : 0.055), z]}
+      center
+      style={{ pointerEvents: 'none', transform: 'translate3d(0, -18px, 0)' }}
+    >
       <div className="whitespace-nowrap rounded-lg border border-cyan-400/50 bg-slate-950/90 px-2.5 py-1.5 text-center shadow-lg backdrop-blur-md">
         <p className="text-xs font-semibold text-cyan-200">{primaryName}</p>
         {showLatin && <p className="text-[10px] italic text-slate-400">{latinName}</p>}

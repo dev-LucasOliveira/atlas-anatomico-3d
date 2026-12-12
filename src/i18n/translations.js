@@ -63,6 +63,8 @@ export const translations = {
     showFasciaLabel: 'Mostrar fáscias e membranas',
     landmarksTitle: 'Acidentes Anatômicos',
     showLandmarksLabel: 'Pins 3D',
+    clickToLoadLabel: 'Clique para carregar',
+    itemsCountLabel: (n) => `${n} itens`,
   },
   en: {
     appTitle: '3D Anatomy Atlas',
@@ -128,6 +130,8 @@ export const translations = {
     showFasciaLabel: 'Show fasciae & membranes',
     landmarksTitle: 'Anatomical Landmarks',
     showLandmarksLabel: '3D Pins',
+    clickToLoadLabel: 'Click to load',
+    itemsCountLabel: (n) => `${n} items`,
   },
   la: {
     appTitle: 'Atlas Anatomicus 3D',
@@ -193,5 +197,7 @@ export const translations = {
     showFasciaLabel: 'Ostendere fascias',
     landmarksTitle: 'Signa Anatomica',
     showLandmarksLabel: 'Signa 3D',
+    clickToLoadLabel: 'Preme ad onerandum',
+    itemsCountLabel: (n) => `${n} structurae`,
   },
 };

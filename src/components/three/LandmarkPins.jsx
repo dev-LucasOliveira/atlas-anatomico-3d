@@ -30,8 +30,8 @@ export function LandmarkPins({
               />
             </mesh>
 
-            {/* Marcador numérico interativo */}
-            <Html center distanceFactor={1.4} zIndexRange={[20, 0]}>
+            {/* Marcador numérico interativo com tamanho fixo legível em qualquer zoom */}
+            <Html center zIndexRange={[20, 0]}>
               <button
                 type="button"
                 onClick={(e) => {
