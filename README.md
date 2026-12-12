@@ -1,32 +1,49 @@
-# React + TypeScript + Vite
+# Atlas Anatômico 3D
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Visualizador web interativo de anatomia humana em 3D (React + Three.js / React Three Fiber + Tailwind CSS), pensado para funcionar em **notebooks, tablets e celulares**.
 
-Currently, two official plugins are available:
+## Recursos
+- **4 camadas anatômicas reais (Z-Anatomy em `.glb` com compressão Draco):**
+  - Sistema Esquelético (`skeleton.glb`)
+  - Sistema Muscular (`muscles.glb`)
+  - Sistema Cardiovascular — Veias, Artérias e Coração (`vessels.glb`)
+  - Órgãos Viscerais (`organs.glb`)
+- **5 seções rápidas:** *Só Ossos*, *Só Músculos*, *Veias e Artérias*, *Só Órgãos* e *Tudo (sem pele)*, com carregamento sob demanda por camada.
+- **Multilíngue na Web:** alternância instantânea entre **Português**, **Inglês** e **Latim** (Terminologia Anatômica), com busca sem acento.
+- **Acidentes Anatômicos 3D:** pins interativos sobre os principais ossos com nome em PT/EN/Latim, descrição e foco automático da câmera.
+- **Ferramentas de estudo:** isolamento de estrutura, controle de opacidade por camada, exibição opcional de fáscias/membranas e botões rápidos de câmera.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Como rodar localmente
 
-## React Compiler
+Requisitos: **Node.js (LTS)**.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+npm run dev -- --host
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+O comando `--host` libera o acesso pela rede Wi-Fi local para testar também no celular ou tablet.
+
+### Scripts disponíveis
+- `npm run dev` — servidor de desenvolvimento Vite
+- `npm run lint` — verificação de código com `oxlint`
+- `npm run build` — build de produção em `dist/`
+- `npm run preview` — pré-visualização local do build de produção
+
+## Fluxo de Git e Pull Requests
+- Atualizações diretas do mantenedor podem ir direto para a branch `main`.
+- Para novas funcionalidades maiores ou contribuições externas via **Pull Request**:
+  1. Crie uma branch a partir da `main`:
+     ```powershell
+     git checkout -b feat/nome-da-funcionalidade
+     ```
+  2. Faça seus commits e envie a branch:
+     ```powershell
+     git push -u origin feat/nome-da-funcionalidade
+     ```
+  3. Abra o **Pull Request** no GitHub para `main` (o GitHub Actions executa `npm run lint` e `npm run build` automaticamente).
+
+## Créditos e Licenças dos Modelos 3D
+Os modelos 3D presentes em `public/models/` são derivados dos seguintes projetos abertos:
+- **Z-Anatomy** (https://www.z-anatomy.com/ · https://github.com/Z-Anatomy/Models-of-human-anatomy), licenciado sob **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**.
+- **BodyParts3D**, © The Database Center for Life Science (DBCLS) (http://lifesciencedb.jp/bp3d/), licenciado sob **Creative Commons Attribution-ShareAlike 2.1 Japan (CC BY-SA 2.1 JP)**.
