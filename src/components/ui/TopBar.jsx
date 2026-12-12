@@ -1,5 +1,5 @@
 import { Globe, Info, Search, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
 const SYSTEM_DOT_COLOR = {
@@ -41,7 +41,9 @@ export function TopBar({
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
+  const activeOptionRef = useRef(null);
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   const results = useMemo(() => {
@@ -56,6 +58,38 @@ export function TopBar({
       )
       .slice(0, 12);
   }, [catalog, query]);
+
+  const listOpen = focused && query.trim().length > 0;
+  const highlightedIndex = Math.min(activeIndex, results.length - 1);
+
+  useEffect(() => {
+    activeOptionRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [highlightedIndex, listOpen]);
+
+  const handleSearchKeyDown = (event) => {
+    // Não interfere na composição de texto (IME / acentos)
+    if (event.nativeEvent.isComposing) return;
+
+    if (event.key === 'Escape') {
+      if (query) setQuery('');
+      else inputRef.current?.blur();
+      setActiveIndex(0);
+      return;
+    }
+
+    if (!listOpen || results.length === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((highlightedIndex + 1) % results.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((highlightedIndex - 1 + results.length) % results.length);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      handlePick(results[highlightedIndex]);
+    }
+  };
 
   const handlePick = (item) => {
     onSelectStructure(item);
@@ -83,7 +117,19 @@ export function TopBar({
                 setLangMenuOpen(false);
               }}
               onBlur={() => setTimeout(() => setFocused(false), 160)}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
+              }}
+              onKeyDown={handleSearchKeyDown}
+              role="combobox"
+              aria-label={t.searchPlaceholder}
+              aria-autocomplete="list"
+              aria-expanded={listOpen}
+              aria-controls="search-results"
+              aria-activedescendant={
+                listOpen && results.length > 0 ? `search-option-${highlightedIndex}` : undefined
+              }
               placeholder={t.searchPlaceholder}
               className="w-full bg-transparent text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-sm"
             />
@@ -99,20 +145,31 @@ export function TopBar({
             )}
           </div>
 
-          {focused && query.trim().length > 0 && (
-            <div className="custom-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl">
+          {listOpen && (
+            <div
+              id="search-results"
+              role="listbox"
+              className="custom-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl">
               {results.length === 0 ? (
                 <p className="px-3 py-3 text-center text-xs text-zinc-400">{t.noResults}</p>
               ) : (
-                results.map((item) => (
+                results.map((item, index) => (
                   <button
                     key={item.id}
+                    id={`search-option-${index}`}
+                    ref={index === highlightedIndex ? activeOptionRef : null}
                     type="button"
+                    role="option"
+                    aria-selected={index === highlightedIndex}
+                    tabIndex={-1}
+                    onMouseMove={() => setActiveIndex(index)}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       handlePick(item);
                     }}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-white/8"
+                    className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition ${
+                      index === highlightedIndex ? 'bg-white/10' : ''
+                    }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
