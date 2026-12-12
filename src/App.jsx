@@ -831,6 +831,17 @@ export function App() {
         <StudyDock
           activeTab={studyDockTab}
           selectedTitle={selectedStructure?.names?.[language] ?? ''}
+          cameraBar={
+            <CameraBar
+              inline
+              studyDockOpen={studyDockOpen}
+              currentSystem={currentSystem}
+              explodeMode={explodeMode}
+              onPreset={handleCameraPreset}
+              onExplodeSystem={handleExplodeSystem}
+              onRestoreExploded={handleRestoreExploded}
+            />
+          }
           onTabChange={handleStudyDockTabChange}
           onClose={() => setStudyDockOpen(false)}
           structureContent={
