@@ -1,6 +1,6 @@
 import { Html, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
@@ -9,7 +9,7 @@ import { LandmarkPins } from './LandmarkPins';
 
 function CameraRig({ command, isOrbitingRef }) {
   const controlsRef = useRef(null);
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
   const isAnimating = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...DEFAULT_CAMERA_POS));
   const goalTarget = useRef(new THREE.Vector3(...DEFAULT_CAMERA_TARGET));
@@ -19,7 +19,8 @@ function CameraRig({ command, isOrbitingRef }) {
     goalPos.current.set(...command.position);
     goalTarget.current.set(...command.target);
     isAnimating.current = true;
-  }, [command]);
+    invalidate();
+  }, [command, invalidate]);
 
   useFrame((_, delta) => {
     if (!isAnimating.current || !controlsRef.current) return;
@@ -33,6 +34,8 @@ function CameraRig({ command, isOrbitingRef }) {
       controlsRef.current.target.distanceTo(goalTarget.current) < 0.005
     ) {
       isAnimating.current = false;
+    } else {
+      invalidate();
     }
   });
 
@@ -90,7 +93,6 @@ export function AnatomyCanvas({
   landmarks,
   activeLandmarkId,
   selectedId,
-  hoveredId,
   isolatedId,
   language,
   showLatinSubtitle,
@@ -99,9 +101,10 @@ export function AnatomyCanvas({
   cameraCommand,
   onSelect,
   onSelectLandmark,
-  onHover,
   onCatalogDiscovered,
 }) {
+  // Mantém o estado de hover isolado aqui para não re-renderizar painéis da UI ao mover o mouse
+  const [hoveredId, setHoveredId] = useState(null);
   const activeLabelId = hoveredId ?? selectedId;
   const activeStructure = activeLabelId ? catalogById[activeLabelId] : undefined;
   const activeLandmark =
@@ -113,7 +116,9 @@ export function AnatomyCanvas({
   return (
     <div className="canvas-touch-area relative h-full w-full">
       <Canvas
-        dpr={[1, 1.5]}
+        frameloop="demand"
+        dpr={[1, 1.25]}
+        gl={{ powerPreference: 'high-performance', antialias: true }}
         camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
         onCreated={({ raycaster }) => {
           raycaster.firstHitOnly = true;
@@ -159,7 +164,7 @@ export function AnatomyCanvas({
               isolatedId={isolatedId}
               isOrbitingRef={isOrbitingRef}
               onSelect={(id) => onSelect(id)}
-              onHover={onHover}
+              onHover={setHoveredId}
               onCatalogDiscovered={onCatalogDiscovered}
             />
           ) : null,

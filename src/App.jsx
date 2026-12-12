@@ -65,7 +65,6 @@ export function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [activeLandmarkId, setActiveLandmarkId] = useState(null);
   const [showLandmarks, setShowLandmarks] = useState(true);
-  const [hoveredId, setHoveredId] = useState(null);
   const [isolatedId, setIsolatedId] = useState(null);
   const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
   const [showFascia, setShowFascia] = useState(false);
@@ -250,7 +249,6 @@ export function App() {
         landmarks={activeLandmarks}
         activeLandmarkId={activeLandmarkId}
         selectedId={selectedId}
-        hoveredId={hoveredId}
         isolatedId={isolatedId}
         language={language}
         showLatinSubtitle={showLatinSubtitle}
@@ -259,7 +257,6 @@ export function App() {
         cameraCommand={cameraCommand}
         onSelect={handleCanvasSelect}
         onSelectLandmark={handleSelectLandmark}
-        onHover={setHoveredId}
         onCatalogDiscovered={handleCatalogDiscovered}
       />
 

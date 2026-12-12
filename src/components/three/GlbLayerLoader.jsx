@@ -1,4 +1,5 @@
 import { Html, useGLTF } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
@@ -181,6 +182,7 @@ function GlbScene({
   onCatalogDiscovered,
 }) {
   const gltf = useGLTF(url, '/draco/');
+  const invalidate = useThree((state) => state.invalidate);
 
   const { clonedScene, discoveredStructures, meshesByPartId } = useMemo(() => {
     const clone = gltf.scene.clone(true);
@@ -282,6 +284,7 @@ function GlbScene({
       }
       prevBatchRef.current = { opacity: layer.opacity, isolatedId, showFascia };
       prevHighlightRef.current = { selectedId, hoveredId };
+      invalidate();
       return;
     }
 
@@ -303,7 +306,8 @@ function GlbScene({
     }
 
     prevHighlightRef.current = { selectedId, hoveredId };
-  }, [hoveredId, isolatedId, layer.opacity, meshesByPartId, selectedId, showFascia, system]);
+    invalidate();
+  }, [hoveredId, invalidate, isolatedId, layer.opacity, layer.visible, meshesByPartId, selectedId, showFascia, system]);
 
   if (!layer.visible) return null;
 
