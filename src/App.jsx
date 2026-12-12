@@ -10,6 +10,7 @@ import { StudyActions } from './components/ui/StudyActions';
 import { TopBar } from './components/ui/TopBar';
 import { getLandmarksForStructure } from './data/boneLandmarks';
 import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGlbSystems';
+import { useStructureIndex } from './hooks/useStructureIndex';
 import { translations } from './i18n/translations';
 import {
   getExplodedStructureCamera,
@@ -144,6 +145,9 @@ export function App() {
   const [cameraCommand, setCameraCommand] = useState(null);
 
   const availableGlbs = useAvailableGlbSystems();
+  const structureIndex = useStructureIndex(availableGlbs);
+  // Estrutura aguardando o modelo carregar para a câmera focar
+  const pendingFocusRef = useRef(null);
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   useEffect(() => {
@@ -161,12 +165,15 @@ export function App() {
   }, []);
 
   const { allCatalog, allCatalogById } = useMemo(() => {
-    const merged = Object.values(glbCatalogMap).flat();
+    // Sistemas já carregados têm posição; os demais vêm do índice leve
+    const merged = QUIZ_SYSTEMS.flatMap(
+      (system) => glbCatalogMap[system] ?? structureIndex[system] ?? [],
+    );
     return {
       allCatalog: merged,
       allCatalogById: Object.fromEntries(merged.map((item) => [item.id, item])),
     };
-  }, [glbCatalogMap]);
+  }, [glbCatalogMap, structureIndex]);
 
   const currentSystem =
     (activeSection ? SECTION_REQUIRED_SYSTEM[activeSection] : null) ??
@@ -182,7 +189,8 @@ export function App() {
     [activeCatalog],
   );
   const selectedStructure = selectedId ? (catalogById[selectedId] ?? null) : null;
-  const quizTarget = quizQueue[quizIndex] ?? null;
+  const queuedTarget = quizQueue[quizIndex] ?? null;
+  const quizTarget = queuedTarget ? (catalogById[queuedTarget.id] ?? queuedTarget) : null;
   const quizWrongStructure = quizWrongId ? (catalogById[quizWrongId] ?? null) : null;
   const quizReviewItems = useMemo(
     () =>
@@ -230,6 +238,25 @@ export function App() {
     () => getLandmarksForStructure(selectedStructure),
     [selectedStructure],
   );
+
+  const focusCamera = useCallback((structure, getCamera = getStructureCamera) => {
+    if (!structure.focusTarget) {
+      pendingFocusRef.current = { id: structure.id, getCamera };
+      return;
+    }
+    pendingFocusRef.current = null;
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...getCamera(structure) });
+  }, []);
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    // Descarta o foco se o usuário já passou para outra estrutura
+    if (pending.id !== selectedId && pending.id !== quizTarget?.id) return;
+    const structure = catalogById[pending.id];
+    if (structure) focusCamera(structure, pending.getCamera);
+  }, [catalogById, focusCamera, quizTarget?.id, selectedId]);
 
   const handleSelectSection = useCallback(
     (sectionId) => {
@@ -294,10 +321,8 @@ export function App() {
     setStudyDockTab('structure');
     setActiveLandmarkId(null);
     setIsolatedId((prev) => (prev ? structure.id : null));
-    const cam = getStructureCamera(structure);
-    cameraSeq.current += 1;
-    setCameraCommand({ id: cameraSeq.current, ...cam });
-  }, []);
+    focusCamera(structure);
+  }, [focusCamera]);
 
   const handleQuizCorrect = useCallback(() => {
     if (!quizTarget || quizAnswered) return;
@@ -516,12 +541,10 @@ export function App() {
       setSelectedId(null);
       setActiveLandmarkId(null);
       if (config.mode === 'identify') {
-        const cam = getStructureCamera(queue[0]);
-        cameraSeq.current += 1;
-        setCameraCommand({ id: cameraSeq.current, ...cam });
+        focusCamera(queue[0]);
       }
     },
-    [allCatalog, quizConfig, showFascia],
+    [allCatalog, focusCamera, quizConfig, showFascia],
   );
 
   const handleOpenQuizConfig = useCallback(() => {
@@ -612,12 +635,10 @@ export function App() {
       );
 
       if (step === 2 && quizTarget) {
-        const cam = getQuizHintCamera(quizTarget);
-        cameraSeq.current += 1;
-        setCameraCommand({ id: cameraSeq.current, ...cam });
+        focusCamera(quizTarget, getQuizHintCamera);
       }
     },
-    [quizAnswered, quizHintStep, quizTarget],
+    [focusCamera, quizAnswered, quizHintStep, quizTarget],
   );
 
   const handleAdvanceQuiz = useCallback(() => {
@@ -653,12 +674,11 @@ export function App() {
     setQuizHighlightTone(quizConfig.mode === 'identify' ? 'target' : null);
     setIsolatedId(quizConfig.mode === 'identify' ? nextTarget.id : null);
     if (quizConfig.mode === 'identify') {
-      const cam = getStructureCamera(nextTarget);
-      cameraSeq.current += 1;
-      setCameraCommand({ id: cameraSeq.current, ...cam });
+      focusCamera(nextTarget);
     }
   }, [
     allCatalog,
+    focusCamera,
     quizConfig.mode,
     quizConfig.region,
     quizConfig.system,
@@ -768,7 +788,7 @@ export function App() {
       <TopBar
         language={language}
         showLatinSubtitle={showLatinSubtitle}
-        catalog={activeCatalog}
+        catalog={allCatalog}
         activeSection={activeSection}
         availableGlbs={availableGlbs}
         onSelectSection={handleSelectSection}
