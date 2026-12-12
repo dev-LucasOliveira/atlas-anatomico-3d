@@ -17,6 +17,13 @@ const SECTION_ITEMS = [
   { id: 'full', dot: 'bg-cyan-400', requiredGlb: null },
 ];
 
+function normalizeSearchText(text) {
+  return (text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export function TopBar({
   language,
   showLatinSubtitle,
@@ -37,14 +44,14 @@ export function TopBar({
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeSearchText(query.trim());
     if (!q) return [];
     return catalog
       .filter(
         (item) =>
-          item.names.pt.toLowerCase().includes(q) ||
-          item.names.en.toLowerCase().includes(q) ||
-          item.names.la.toLowerCase().includes(q),
+          normalizeSearchText(item.names.pt).includes(q) ||
+          normalizeSearchText(item.names.en).includes(q) ||
+          normalizeSearchText(item.names.la).includes(q),
       )
       .slice(0, 12);
   }, [catalog, query]);

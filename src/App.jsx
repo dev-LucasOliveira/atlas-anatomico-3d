@@ -4,7 +4,6 @@ import { CameraBar } from './components/ui/CameraBar';
 import { LayersPanel } from './components/ui/LayersPanel';
 import { StructureDetailsPanel } from './components/ui/StructureDetailsPanel';
 import { TopBar } from './components/ui/TopBar';
-import { ANATOMY_BY_ID, ANATOMY_CATALOG } from './data/anatomyCatalog';
 import { getLandmarksForStructure } from './data/boneLandmarks';
 import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGlbSystems';
 import { translations } from './i18n/translations';
@@ -108,13 +107,10 @@ export function App() {
   }, []);
 
   const { activeCatalog, catalogById } = useMemo(() => {
-    if (!anyGlbLoaded) {
-      return { activeCatalog: ANATOMY_CATALOG, catalogById: ANATOMY_BY_ID };
-    }
     const merged = Object.values(glbCatalogMap).flat();
     const byId = Object.fromEntries(merged.map((item) => [item.id, item]));
     return { activeCatalog: merged, catalogById: byId };
-  }, [anyGlbLoaded, glbCatalogMap]);
+  }, [glbCatalogMap]);
 
   const selectedStructure = selectedId ? (catalogById[selectedId] ?? null) : null;
   const activeLandmarks = useMemo(

@@ -6,7 +6,6 @@ import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
 import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
-import { PrototypeHumanBody } from './PrototypeHumanBody';
 
 function CameraRig({ command, isOrbitingRef }) {
   const controlsRef = useRef(null);
@@ -105,7 +104,6 @@ export function AnatomyCanvas({
     !hoveredId && activeLandmarkId
       ? landmarks.find((lm) => lm.id === activeLandmarkId)
       : undefined;
-  const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
   const isOrbitingRef = useRef(false);
 
   return (
@@ -143,35 +141,24 @@ export function AnatomyCanvas({
           </mesh>
         </group>
 
-        {/* Se houver arquivos .glb em public/models/, carrega por camada; caso contrário usa o protótipo */}
-        {anyGlbLoaded ? (
-          Object.keys(SYSTEM_GLB_PATHS).map((system) =>
-            availableGlbs[system] && activatedSystems[system] ? (
-              <GlbLayerLoader
-                key={system}
-                system={system}
-                url={SYSTEM_GLB_PATHS[system]}
-                layer={layers[system]}
-                showFascia={showFascia}
-                selectedId={selectedId}
-                hoveredId={hoveredId}
-                isolatedId={isolatedId}
-                isOrbitingRef={isOrbitingRef}
-                onSelect={(id) => onSelect(id)}
-                onHover={onHover}
-                onCatalogDiscovered={onCatalogDiscovered}
-              />
-            ) : null,
-          )
-        ) : (
-          <PrototypeHumanBody
-            layers={layers}
-            selectedId={selectedId}
-            hoveredId={hoveredId}
-            isolatedId={isolatedId}
-            onSelect={(id) => onSelect(id)}
-            onHover={onHover}
-          />
+        {/* Camadas 3D do Z-Anatomy (.glb) carregadas sob demanda */}
+        {Object.keys(SYSTEM_GLB_PATHS).map((system) =>
+          availableGlbs[system] && activatedSystems[system] ? (
+            <GlbLayerLoader
+              key={system}
+              system={system}
+              url={SYSTEM_GLB_PATHS[system]}
+              layer={layers[system]}
+              showFascia={showFascia}
+              selectedId={selectedId}
+              hoveredId={hoveredId}
+              isolatedId={isolatedId}
+              isOrbitingRef={isOrbitingRef}
+              onSelect={(id) => onSelect(id)}
+              onHover={onHover}
+              onCatalogDiscovered={onCatalogDiscovered}
+            />
+          ) : null,
         )}
 
         {showLandmarks && landmarks.length > 0 && (
