@@ -113,6 +113,25 @@ export const translations = {
     quizPoints: (points) => `${points} pts`,
     quizPillText: (current, total, target, points) =>
       `${current}/${total} • ${target} • ${points} pts`,
+    aiTutorButton: 'Tutor IA',
+    aiTutorTitle: 'Tutor anatômico IA',
+    aiTutorClose: 'Fechar tutor IA',
+    aiTutorNoStructure: 'Nenhuma estrutura selecionada',
+    aiTutorSelectStructure: 'Selecione uma estrutura no modelo para iniciar o tutor.',
+    aiTutorWelcome: (name) =>
+      `Você está estudando ${name}. Pergunte sobre localização, função, relações ou exames anatômicos.`,
+    aiTutorSuggestions: [
+      'Qual é a função principal?',
+      'Onde essa estrutura fica?',
+      'Quais estruturas estão relacionadas?',
+      'Explique de forma simples.',
+    ],
+    aiTutorPlaceholder: 'Pergunte sobre esta estrutura...',
+    aiTutorSend: 'Enviar pergunta',
+    aiTutorLoading: 'Gerando resposta...',
+    aiTutorRequestError: 'Não foi possível enviar a pergunta.',
+    aiTutorDisclaimer:
+      'Conteúdo educacional. A IA pode cometer erros e não substitui orientação médica.',
   },
   en: {
     appTitle: '3D Anatomy Atlas',

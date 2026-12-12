@@ -1,4 +1,4 @@
-import { Globe, Info, Layers, Search, Target, X } from 'lucide-react';
+import { Globe, Info, Layers, Search, Sparkles, Target, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -40,6 +40,8 @@ export function TopBar({
   onOpenInfo,
   quizActive,
   onToggleQuiz,
+  aiTutorOpen,
+  onOpenAiTutor,
 }) {
   const t = translations.pt;
   const [query, setQuery] = useState('');
@@ -236,6 +238,19 @@ export function TopBar({
         >
           <Target className="h-3.5 w-3.5" />
           <span>{t.quizButton}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenAiTutor}
+          aria-label={t.aiTutorButton}
+          className={`pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-lg transition ${
+            aiTutorOpen
+              ? 'border-amber-300/60 bg-amber-300 text-zinc-950'
+              : 'border-white/10 bg-zinc-900/94 text-zinc-200 hover:border-amber-300/40 hover:text-amber-200'
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>{t.aiTutorButton}</span>
         </button>
       </div>
     </header>

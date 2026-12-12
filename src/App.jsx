@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnatomyCanvas } from './components/three/AnatomyCanvas';
+import { AiTutorPanel } from './components/ui/AiTutorPanel';
 import { CameraBar } from './components/ui/CameraBar';
 import { InfoModal } from './components/ui/InfoModal';
 import { LayersPanel } from './components/ui/LayersPanel';
@@ -109,6 +110,7 @@ export function App() {
     () => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
   );
   const [infoOpen, setInfoOpen] = useState(false);
+  const [aiTutorOpen, setAiTutorOpen] = useState(false);
   const [showFascia, setShowFascia] = useState(false);
   const [glbCatalogMap, setGlbCatalogMap] = useState({});
   const [noticeText, setNoticeText] = useState(null);
@@ -811,6 +813,8 @@ export function App() {
         onSelectStructure={focusOnStructure}
         onToggleLayers={() => setLayersOpen((prev) => !prev)}
         onOpenInfo={() => setInfoOpen(true)}
+        aiTutorOpen={aiTutorOpen}
+        onOpenAiTutor={() => setAiTutorOpen((prev) => !prev)}
         quizActive={quizStatus !== 'idle'}
         onToggleQuiz={handleToggleQuiz}
       />
@@ -940,6 +944,14 @@ export function App() {
           onReview={handleReviewStructure}
         />
       )}
+
+      <AiTutorPanel
+        key={selectedStructure?.id ?? 'no-selection'}
+        language={language}
+        structure={selectedStructure}
+        open={aiTutorOpen}
+        onClose={() => setAiTutorOpen(false)}
+      />
 
       <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
     </main>
