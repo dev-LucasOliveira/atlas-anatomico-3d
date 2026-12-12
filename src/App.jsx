@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnatomyCanvas } from './components/three/AnatomyCanvas';
+import { CameraBar } from './components/ui/CameraBar';
+import { LayersPanel } from './components/ui/LayersPanel';
+import { StructureDetailsPanel } from './components/ui/StructureDetailsPanel';
+import { TopBar } from './components/ui/TopBar';
+import { ANATOMY_BY_ID, ANATOMY_CATALOG } from './data/anatomyCatalog';
+import { getLandmarksForStructure } from './data/boneLandmarks';
+import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGlbSystems';
+import { translations } from './i18n/translations';
+import { getPresetCamera, getStructureCamera } from './utils/camera';
+import { isFasciaOrBursa } from './utils/zAnatomyCatalog';
+
+const SECTION_PRESETS = {
+  bones: {
+    skeletal: { visible: true, opacity: 1 },
+    muscular: { visible: false, opacity: 0.85 },
+    vascular: { visible: false, opacity: 1 },
+    organs: { visible: false, opacity: 0.95 },
+  },
+  muscles: {
+    skeletal: { visible: false, opacity: 1 },
+    muscular: { visible: true, opacity: 1 },
+    vascular: { visible: false, opacity: 1 },
+    organs: { visible: false, opacity: 0.95 },
+  },
+  vessels: {
+    skeletal: { visible: false, opacity: 1 },
+    muscular: { visible: false, opacity: 0.85 },
+    vascular: { visible: true, opacity: 1 },
+    organs: { visible: false, opacity: 0.95 },
+  },
+  organs: {
+    skeletal: { visible: false, opacity: 1 },
+    muscular: { visible: false, opacity: 0.85 },
+    vascular: { visible: false, opacity: 1 },
+    organs: { visible: true, opacity: 1 },
+  },
+  full: {
+    skeletal: { visible: true, opacity: 1 },
+    muscular: { visible: true, opacity: 0.4 },
+    vascular: { visible: true, opacity: 1 },
+    organs: { visible: true, opacity: 0.95 },
+  },
+};
+
+const SECTION_REQUIRED_SYSTEM = {
+  bones: 'skeletal',
+  muscles: 'muscular',
+  vessels: 'vascular',
+  organs: 'organs',
+  full: null,
+};
+
+export function App() {
+  const [language, setLanguage] = useState('pt');
+  const [showLatinSubtitle, setShowLatinSubtitle] = useState(true);
+  const [activeSection, setActiveSection] = useState('bones');
+  const [layers, setLayers] = useState(SECTION_PRESETS.bones);
+  const [activatedSystems, setActivatedSystems] = useState({
+    skeletal: true,
+    muscular: false,
+    vascular: false,
+    organs: false,
+  });
+  const [selectedId, setSelectedId] = useState(null);
+  const [activeLandmarkId, setActiveLandmarkId] = useState(null);
+  const [showLandmarks, setShowLandmarks] = useState(true);
+  const [hoveredId, setHoveredId] = useState(null);
+  const [isolatedId, setIsolatedId] = useState(null);
+  const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
+  const [showFascia, setShowFascia] = useState(false);
+  const [glbCatalogMap, setGlbCatalogMap] = useState({});
+  const [noticeText, setNoticeText] = useState(null);
+
+  const cameraSeq = useRef(0);
+  const [cameraCommand, setCameraCommand] = useState(null);
+
+  const availableGlbs = useAvailableGlbSystems();
+  const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'pt' ? 'pt-BR' : language;
+  }, [language]);
+
+  useEffect(() => {
+    if (!noticeText) return;
+    const timer = setTimeout(() => setNoticeText(null), 4500);
+    return () => clearTimeout(timer);
+  }, [noticeText]);
+
+  const activateSystemsFromLayers = useCallback((nextLayers) => {
+    setActivatedSystems((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const sys of Object.keys(nextLayers)) {
+        if (nextLayers[sys].visible && !next[sys]) {
+          next[sys] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
+  const handleCatalogDiscovered = useCallback((system, structures) => {
+    setGlbCatalogMap((prev) => ({ ...prev, [system]: structures }));
+  }, []);
+
+  const { activeCatalog, catalogById } = useMemo(() => {
+    if (!anyGlbLoaded) {
+      return { activeCatalog: ANATOMY_CATALOG, catalogById: ANATOMY_BY_ID };
+    }
+    const merged = Object.values(glbCatalogMap).flat();
+    const byId = Object.fromEntries(merged.map((item) => [item.id, item]));
+    return { activeCatalog: merged, catalogById: byId };
+  }, [anyGlbLoaded, glbCatalogMap]);
+
+  const selectedStructure = selectedId ? (catalogById[selectedId] ?? null) : null;
+  const activeLandmarks = useMemo(
+    () => getLandmarksForStructure(selectedStructure),
+    [selectedStructure],
+  );
+
+  const handleSelectSection = useCallback(
+    (sectionId) => {
+      const nextLayers = SECTION_PRESETS[sectionId];
+      setActiveSection(sectionId);
+      setLayers(nextLayers);
+      activateSystemsFromLayers(nextLayers);
+      setSelectedId(null);
+      setActiveLandmarkId(null);
+      setIsolatedId(null);
+
+      const requiredSys = SECTION_REQUIRED_SYSTEM[sectionId];
+      if (anyGlbLoaded && requiredSys && !availableGlbs[requiredSys]) {
+        const fileName = SYSTEM_GLB_PATHS[requiredSys].split('/').pop();
+        setNoticeText(translations[language].missingSectionHint(fileName));
+      } else {
+        setNoticeText(null);
+      }
+    },
+    [activateSystemsFromLayers, anyGlbLoaded, availableGlbs, language],
+  );
+
+  const focusOnStructure = useCallback((structure) => {
+    setActivatedSystems((prev) =>
+      prev[structure.system] ? prev : { ...prev, [structure.system]: true },
+    );
+    if ((structure.system === 'muscular' || structure.system === 'organs') && isFasciaOrBursa(structure.id)) {
+      setShowFascia(true);
+    }
+    setLayers((prev) => ({
+      ...prev,
+      [structure.system]: { ...prev[structure.system], visible: true },
+    }));
+    setSelectedId(structure.id);
+    setActiveLandmarkId(null);
+    setIsolatedId((prev) => (prev ? structure.id : null));
+    const cam = getStructureCamera(structure);
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+    setMobileLayersOpen(false);
+  }, []);
+
+  const handleCanvasSelect = useCallback((id) => {
+    setSelectedId(id);
+    setActiveLandmarkId(null);
+    if (!id) {
+      setIsolatedId(null);
+    }
+  }, []);
+
+  const handleSelectLandmark = useCallback((landmark) => {
+    setShowLandmarks(true);
+    setActiveLandmarkId((prev) => (prev === landmark.id ? null : landmark.id));
+    const [lx, ly, lz] = landmark.position;
+    cameraSeq.current += 1;
+    setCameraCommand({
+      id: cameraSeq.current,
+      target: [lx, ly, lz],
+      position: [lx + (lx >= 0 ? 0.14 : -0.14), ly + 0.05, lz + 0.28],
+    });
+  }, []);
+
+  const handleToggleLayer = useCallback((system) => {
+    setActiveSection(null);
+    setActivatedSystems((prev) => (prev[system] ? prev : { ...prev, [system]: true }));
+    setLayers((prev) => ({
+      ...prev,
+      [system]: { ...prev[system], visible: !prev[system].visible },
+    }));
+  }, []);
+
+  const handleChangeOpacity = useCallback((system, opacity) => {
+    setLayers((prev) => ({
+      ...prev,
+      [system]: { ...prev[system], opacity },
+    }));
+  }, []);
+
+  const handleResetLayers = useCallback(() => {
+    setActiveSection('full');
+    setLayers(SECTION_PRESETS.full);
+    activateSystemsFromLayers(SECTION_PRESETS.full);
+    setIsolatedId(null);
+  }, [activateSystemsFromLayers]);
+
+  const handleCameraPreset = useCallback((preset) => {
+    const cam = getPresetCamera(preset);
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+    if (preset === 'reset') {
+      setSelectedId(null);
+      setActiveLandmarkId(null);
+      setIsolatedId(null);
+    }
+  }, []);
+
+  const handleToggleIsolate = useCallback(() => {
+    if (!selectedId) return;
+    setIsolatedId((prev) => (prev === selectedId ? null : selectedId));
+  }, [selectedId]);
+
+  return (
+    <main className="relative h-dvh w-screen overflow-hidden bg-slate-950 text-slate-100">
+      <TopBar
+        language={language}
+        showLatinSubtitle={showLatinSubtitle}
+        catalog={activeCatalog}
+        activeSection={activeSection}
+        availableGlbs={availableGlbs}
+        onSelectSection={handleSelectSection}
+        onChangeLanguage={setLanguage}
+        onToggleLatinSubtitle={() => setShowLatinSubtitle((prev) => !prev)}
+        onSelectStructure={focusOnStructure}
+        onToggleMobileLayers={() => setMobileLayersOpen((prev) => !prev)}
+        mobileLayersOpen={mobileLayersOpen}
+      />
+
+      {noticeText && (
+        <div className="pointer-events-none fixed inset-x-0 top-36 z-30 flex justify-center px-4 sm:top-28">
+          <div className="rounded-xl border border-amber-400/40 bg-slate-900/95 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl backdrop-blur-md">
+            {noticeText}
+          </div>
+        </div>
+      )}
+
+      <AnatomyCanvas
+        layers={layers}
+        activatedSystems={activatedSystems}
+        showFascia={showFascia}
+        showLandmarks={showLandmarks}
+        landmarks={activeLandmarks}
+        activeLandmarkId={activeLandmarkId}
+        selectedId={selectedId}
+        hoveredId={hoveredId}
+        isolatedId={isolatedId}
+        language={language}
+        showLatinSubtitle={showLatinSubtitle}
+        availableGlbs={availableGlbs}
+        catalogById={catalogById}
+        cameraCommand={cameraCommand}
+        onSelect={handleCanvasSelect}
+        onSelectLandmark={handleSelectLandmark}
+        onHover={setHoveredId}
+        onCatalogDiscovered={handleCatalogDiscovered}
+      />
+
+      <LayersPanel
+        language={language}
+        layers={layers}
+        catalog={activeCatalog}
+        availableGlbs={availableGlbs}
+        showFascia={showFascia}
+        onToggleFascia={() => setShowFascia((prev) => !prev)}
+        onToggleLayer={handleToggleLayer}
+        onChangeOpacity={handleChangeOpacity}
+        onResetLayers={handleResetLayers}
+        mobileOpen={mobileLayersOpen}
+        onCloseMobile={() => setMobileLayersOpen(false)}
+      />
+
+      <StructureDetailsPanel
+        language={language}
+        showLatinSubtitle={showLatinSubtitle}
+        structure={selectedStructure}
+        catalogById={catalogById}
+        landmarks={activeLandmarks}
+        activeLandmarkId={activeLandmarkId}
+        showLandmarks={showLandmarks}
+        isIsolated={isolatedId !== null && isolatedId === selectedId}
+        onToggleIsolate={handleToggleIsolate}
+        onToggleLandmarks={() => setShowLandmarks((prev) => !prev)}
+        onSelectLandmark={handleSelectLandmark}
+        onClearSelection={() => handleCanvasSelect(null)}
+        onSelectRelated={focusOnStructure}
+      />
+
+      <CameraBar
+        language={language}
+        hasSelection={selectedStructure !== null}
+        onPreset={handleCameraPreset}
+      />
+    </main>
+  );
+}
+
+export default App;
