@@ -1,3 +1,5 @@
+import { MUSCLE_NAMES_PT } from '../data/muscleNamesPt.js';
+
 const ORDINALS_PT = {
   First: 'Primeiro(a)',
   Second: 'Segundo(a)',
@@ -681,59 +683,13 @@ function translateNonSkeletalStructure(baseName, system) {
     const group = isBursa ? 'bursa' : isFascia ? 'fascia' : 'muscle';
 
     if (commonMatch) {
-      return { pt: commonMatch.pt, en: cleanBase, la: commonMatch.la, region, group };
+      return { pt: MUSCLE_NAMES_PT[cleanBase] ?? commonMatch.pt, en: cleanBase, la: commonMatch.la, region, group };
     }
 
     const trailingMuscle = cleanBase.match(/^(.+?)\s+muscles?$/i);
-    let la = trailingMuscle ? `Musculus ${trailingMuscle[1].toLowerCase()}` : cleanBase;
-
-    let pt = cleanBase
-      .replace(/Sternocostal head of pectoralis major muscle/gi, 'Cabeça Esternocostal do Músculo Peitoral Maior')
-      .replace(/Clavicular head of pectoralis major muscle/gi, 'Cabeça Clavicular do Músculo Peitoral Maior')
-      .replace(/Abdominal part of pectoralis major muscle/gi, 'Porção Abdominal do Músculo Peitoral Maior')
-      .replace(/External abdominal oblique muscle/gi, 'Músculo Oblíquo Externo do Abdome')
-      .replace(/Internal abdominal oblique muscle/gi, 'Músculo Oblíquo Interno do Abdome')
-      .replace(/Acromial part of deltoid muscle/gi, 'Porção Acromial do Músculo Deltoide')
-      .replace(/Clavicular part of deltoid muscle/gi, 'Porção Clavicular do Músculo Deltoide')
-      .replace(/Spinal part of deltoid muscle/gi, 'Porção Espinhal do Músculo Deltoide')
-      .replace(/Long head of biceps brachii/gi, 'Cabeça Longa do Bíceps Braquial')
-      .replace(/Short head of biceps brachii/gi, 'Cabeça Curta do Bíceps Braquial')
-      .replace(/Long head of triceps brachii/gi, 'Cabeça Longa do Tríceps Braquial')
-      .replace(/Lateral head of triceps brachii/gi, 'Cabeça Lateral do Tríceps Braquial')
-      .replace(/Medial head of triceps brachii/gi, 'Cabeça Medial do Tríceps Braquial')
-      .replace(/pectoralis major/gi, 'Peitoral Maior')
-      .replace(/pectoralis minor/gi, 'Peitoral Menor')
-      .replace(/biceps brachii/gi, 'Bíceps Braquial')
-      .replace(/triceps brachii/gi, 'Tríceps Braquial')
-      .replace(/deltoid/gi, 'Deltoide')
-      .replace(/trapezius/gi, 'Trapézio')
-      .replace(/latissimus dorsi/gi, 'Latíssimo do Dorso')
-      .replace(/rectus femoris/gi, 'Reto Femoral')
-      .replace(/vastus lateralis/gi, 'Vasto Lateral')
-      .replace(/vastus medialis/gi, 'Vasto Medial')
-      .replace(/vastus intermedius/gi, 'Vasto Intermédio')
-      .replace(/gastrocnemius/gi, 'Gastrocnêmio')
-      .replace(/bursa/gi, 'Bolsa Sinovial')
-      .replace(/fascia/gi, 'Fáscia')
-      .replace(/aponeurosis/gi, 'Aponeurose')
-      .replace(/retinaculum/gi, 'Retináculo')
-      .replace(/septum/gi, 'Septo')
-      .replace(/\bof\b/gi, 'de')
-      .replace(/\bhead\b/gi, 'Cabeça')
-      .replace(/\bpart\b/gi, 'Porção')
-      .replace(/\bsuperficial\b/gi, 'Superficial')
-      .replace(/\bdeep\b/gi, 'Profundo')
-      .replace(/\banterior\b/gi, 'Anterior')
-      .replace(/\bposterior\b/gi, 'Posterior')
-      .replace(/\blateral\b/gi, 'Lateral')
-      .replace(/\bmedial\b/gi, 'Medial');
-
-    // Coloca "Músculo(s)" no início em português quando o nome terminava com "muscle(s)"
-    if (/\s+muscles$/i.test(pt)) {
-      pt = `Músculos ${pt.replace(/\s+muscles$/i, '').trim()}`;
-    } else if (/\s+muscle$/i.test(pt)) {
-      pt = `Músculo ${pt.replace(/\s+muscle$/i, '').trim()}`;
-    }
+    const la = trailingMuscle ? `Musculus ${trailingMuscle[1].toLowerCase()}` : cleanBase;
+    // Sem tradução, mantém o nome em inglês em vez de misturar idiomas
+    const pt = MUSCLE_NAMES_PT[cleanBase] ?? cleanBase;
 
     return { pt, en: cleanBase, la, region, group };
   }
@@ -1099,14 +1055,14 @@ export function isFasciaOrBursa(name) {
 
 function formatPortugueseSide(ptBase, side) {
   if (!side) return '';
-  if (/^(Artérias|Veias|Células)\b/i.test(ptBase)) {
+  if (/^(Artérias|Veias|Células|Bolsas|Bainhas|Porções)(?!\p{L})/iu.test(ptBase)) {
     return side === 'l' ? ' Esquerdas' : ' Direitas';
   }
   if (/^(Ossos|Músculos|Ramos|Giros|Sulcos|Núcleos|Gânglios)\b/i.test(ptBase)) {
     return side === 'l' ? ' Esquerdos' : ' Direitos';
   }
   const isFeminine =
-    /^(Artéria|Veia|Clavícula|Escápula|Patela|Tíbia|Fíbula|Ulna|Costela|Cartilagem|Falange|Maxila|Concha|Bigorna|Fáscia|Bolsa|Aponeurose|Cabeça|Porção|Parte|Glândula|Cúspide|Valva|Pelve|Oliva|Pirâmide|Ponte|Base|Fossa|Ínsula|Estria|Substância|Asa|Tonsila|Raiz|Membrana|Cóclea|Tuba|Ampola|Foice|Dura-Máter|Primeira|Segunda|Terceira|Quarta|Quinta|Sexta|Sétima|Oitava|Nona|Décima)\b/i.test(
+    /^(Artéria|Veia|Clavícula|Escápula|Patela|Tíbia|Fíbula|Ulna|Costela|Cartilagem|Falange|Maxila|Concha|Bigorna|Fáscia|Bolsa|Aponeurose|Bainha|Linha|Lâmina|Tróclea|Cabeça|Porção|Parte|Glândula|Cúspide|Valva|Pelve|Oliva|Pirâmide|Ponte|Base|Fossa|Ínsula|Estria|Substância|Asa|Tonsila|Raiz|Membrana|Cóclea|Tuba|Ampola|Foice|Dura-Máter|Primeira|Segunda|Terceira|Quarta|Quinta|Sexta|Sétima|Oitava|Nona|Décima)\b/i.test(
       ptBase,
     );
   if (isFeminine) {
