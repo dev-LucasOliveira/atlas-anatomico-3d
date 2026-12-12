@@ -7,33 +7,47 @@ import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
 import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
 
+const CAMERA_TRANSITION_MS = 650;
+
 function CameraRig({ command }) {
   const controlsRef = useRef(null);
   const { camera, invalidate } = useThree();
-  const isAnimating = useRef(false);
-  const goalPos = useRef(new THREE.Vector3(...DEFAULT_CAMERA_POS));
-  const goalTarget = useRef(new THREE.Vector3(...DEFAULT_CAMERA_TARGET));
+  const animRef = useRef({
+    active: false,
+    startTime: 0,
+    startPos: new THREE.Vector3(...DEFAULT_CAMERA_POS),
+    startTarget: new THREE.Vector3(...DEFAULT_CAMERA_TARGET),
+    goalPos: new THREE.Vector3(...DEFAULT_CAMERA_POS),
+    goalTarget: new THREE.Vector3(...DEFAULT_CAMERA_TARGET),
+  });
 
   useEffect(() => {
-    if (!command) return;
-    goalPos.current.set(...command.position);
-    goalTarget.current.set(...command.target);
-    isAnimating.current = true;
+    if (!command || !controlsRef.current) return;
+    const anim = animRef.current;
+    anim.startPos.copy(camera.position);
+    anim.startTarget.copy(controlsRef.current.target);
+    anim.goalPos.set(...command.position);
+    anim.goalTarget.set(...command.target);
+    anim.startTime = performance.now();
+    anim.active = true;
     invalidate();
-  }, [command, invalidate]);
+  }, [camera, command, invalidate]);
 
-  useFrame((_, delta) => {
-    if (!isAnimating.current || !controlsRef.current) return;
-    const step = 1 - Math.exp(-6 * delta);
-    camera.position.lerp(goalPos.current, step);
-    controlsRef.current.target.lerp(goalTarget.current, step);
+  useFrame(() => {
+    const anim = animRef.current;
+    if (!anim.active || !controlsRef.current) return;
+
+    const elapsed = performance.now() - anim.startTime;
+    const t = Math.min(elapsed / CAMERA_TRANSITION_MS, 1);
+    // Ease-out cúbico para chegada suave sem teletransporte
+    const eased = 1 - Math.pow(1 - t, 3);
+
+    camera.position.lerpVectors(anim.startPos, anim.goalPos, eased);
+    controlsRef.current.target.lerpVectors(anim.startTarget, anim.goalTarget, eased);
     controlsRef.current.update();
 
-    if (
-      camera.position.distanceTo(goalPos.current) < 0.005 &&
-      controlsRef.current.target.distanceTo(goalTarget.current) < 0.005
-    ) {
-      isAnimating.current = false;
+    if (t >= 1) {
+      anim.active = false;
     } else {
       invalidate();
     }
@@ -57,7 +71,7 @@ function CameraRig({ command }) {
         TWO: THREE.TOUCH.DOLLY_PAN,
       }}
       onStart={() => {
-        isAnimating.current = false;
+        animRef.current.active = false;
       }}
     />
   );
