@@ -89,31 +89,40 @@ export function AiTutorPanel({ language, structure, open, onClose, embedded = fa
     <section
       className={
         embedded
-          ? 'flex flex-col'
+          ? 'flex h-full min-h-[260px] flex-col'
           : 'pointer-events-auto flex max-h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55 sm:max-h-[calc(100dvh-6rem)]'
       }
     >
-        <div className="flex items-start justify-between gap-3 border-b border-white/8 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-300">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-white">{t.aiTutorTitle}</h2>
-              <p className="truncate text-[10px] text-zinc-500">
-                {structureName || t.aiTutorNoStructure}
-              </p>
-            </div>
+        {embedded ? (
+          <div className="flex items-center gap-2 border-b border-white/8 px-3.5 py-2">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <p className="truncate text-xs text-zinc-300">
+              {structureName || t.aiTutorNoStructure}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.aiTutorClose}
-            className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/8 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        ) : (
+          <div className="flex items-start justify-between gap-3 border-b border-white/8 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-300">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-white">{t.aiTutorTitle}</h2>
+                <p className="truncate text-[10px] text-zinc-500">
+                  {structureName || t.aiTutorNoStructure}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t.aiTutorClose}
+              className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/8 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         <div className="custom-scrollbar flex-1 overflow-y-auto px-3 py-3">
           {!structure ? (
@@ -196,13 +205,13 @@ export function AiTutorPanel({ language, structure, open, onClose, embedded = fa
                 onChange={(event) => setInput(event.target.value)}
                 aria-label={t.aiTutorPlaceholder}
                 placeholder={t.aiTutorPlaceholder}
-                className="min-w-0 flex-1 bg-transparent text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-xs"
               />
               <button
                 type="submit"
                 disabled={!structure || loading || input.trim().length === 0}
                 aria-label={t.aiTutorSend}
-                className="rounded-lg bg-amber-300 p-1.5 text-zinc-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-zinc-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5" />
               </button>

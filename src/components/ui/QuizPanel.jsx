@@ -87,7 +87,7 @@ export function QuizPanel({
   if (minimized && status === 'active') {
     const pillTarget = config.mode === 'identify' ? t.quizIdentifyPill : targetName;
     return (
-      <div className="pointer-events-none fixed right-3 top-36 z-20 sm:right-4 sm:top-20">
+      <div className="pointer-events-none fixed right-3 top-28 z-20 sm:right-4">
         <button
           type="button"
           onClick={onExpand}
@@ -494,7 +494,7 @@ export function QuizPanel({
   if (embedded) return panel;
 
   return (
-    <div className="pointer-events-none fixed left-3 right-3 top-36 z-20 sm:right-auto sm:left-4 sm:top-20 sm:w-[340px] sm:max-w-[calc(100vw-2rem)]">
+    <div className="pointer-events-none fixed inset-x-2 bottom-2 z-30 pb-[env(safe-area-inset-bottom)] md:inset-x-auto md:bottom-auto md:left-4 md:top-28 md:w-[360px] md:max-w-[calc(100vw-2rem)] md:pb-0">
       {panel}
     </div>
   );

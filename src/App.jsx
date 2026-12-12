@@ -297,9 +297,6 @@ export function App() {
     const cam = getStructureCamera(structure);
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      setLayersOpen(false);
-    }
   }, []);
 
   const handleQuizCorrect = useCallback(() => {
@@ -782,7 +779,7 @@ export function App() {
       />
 
       {noticeText && (
-        <div className="pointer-events-none fixed inset-x-0 top-36 z-30 flex justify-center px-4 sm:top-28">
+        <div className="pointer-events-none fixed inset-x-0 top-28 z-30 flex justify-center px-4">
           <div className="rounded-xl border border-amber-400/30 bg-zinc-900/96 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl">
             {noticeText}
           </div>
@@ -815,7 +812,7 @@ export function App() {
       />
 
       <CameraBar
-        hasSelection={selectedStructure !== null}
+        studyDockOpen={studyDockOpen}
         currentSystem={currentSystem}
         explodeMode={explodeMode}
         onPreset={handleCameraPreset}
@@ -833,6 +830,7 @@ export function App() {
       {studyDockOpen && (
         <StudyDock
           activeTab={studyDockTab}
+          selectedTitle={selectedStructure?.names?.[language] ?? ''}
           onTabChange={handleStudyDockTabChange}
           onClose={() => setStudyDockOpen(false)}
           structureContent={

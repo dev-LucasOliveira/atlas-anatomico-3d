@@ -40,6 +40,7 @@ export function TopBar({
   const t = translations.pt;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const inputRef = useRef(null);
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
@@ -64,35 +65,42 @@ export function TopBar({
   };
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2.5 p-3 sm:p-4">
-      <div className="relative flex flex-wrap items-center justify-between gap-2">
-        {/* Centro: barra de busca limpa */}
-        <div className="pointer-events-auto relative order-3 w-full sm:absolute sm:left-1/2 sm:order-2 sm:w-[min(28rem,calc(100%-19rem))] sm:-translate-x-1/2">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/94 px-4 py-2 shadow-lg transition focus-within:border-white/25 focus-within:bg-zinc-900">
-            <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2 px-3 pb-1 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4 sm:pt-3.5">
+      {/* Linha 1: Busca + Idioma + Info numa única linha equilibrada em celular, tablet e desktop */}
+      <div className="flex items-center gap-2 md:grid md:grid-cols-[1fr_minmax(0,26rem)_1fr] md:items-center">
+        <div className="hidden md:block" aria-hidden="true" />
+
+        {/* Busca */}
+        <div className="pointer-events-auto relative min-w-0 flex-1 md:w-full">
+          <div className="flex h-10 items-center gap-2 rounded-full border border-white/12 bg-zinc-900/95 px-3.5 shadow-lg transition focus-within:border-white/30 focus-within:bg-zinc-900">
+            <Search className="h-4 w-4 shrink-0 text-zinc-400" />
             <input
               ref={inputRef}
               type="text"
               value={query}
-              onFocus={() => setFocused(true)}
+              onFocus={() => {
+                setFocused(true);
+                setLangMenuOpen(false);
+              }}
               onBlur={() => setTimeout(() => setFocused(false), 160)}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full bg-transparent text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-sm"
+              className="w-full bg-transparent text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-sm"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="rounded-full p-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
+                aria-label={t.clearSelection}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
 
           {focused && query.trim().length > 0 && (
-            <div className="custom-scrollbar absolute left-0 right-0 top-full mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/98 p-1.5 shadow-2xl">
+            <div className="custom-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl">
               {results.length === 0 ? (
                 <p className="px-3 py-3 text-center text-xs text-zinc-400">{t.noResults}</p>
               ) : (
@@ -104,22 +112,22 @@ export function TopBar({
                       e.preventDefault();
                       handlePick(item);
                     }}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-white/8"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-white/8"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
                         className={`h-2 w-2 shrink-0 rounded-full ${SYSTEM_DOT_COLOR[item.system]}`}
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-zinc-100 sm:text-sm">
+                        <p className="truncate text-sm font-medium text-zinc-100">
                           {item.names[language]}
                         </p>
-                        <p className="truncate text-[11px] italic text-zinc-500">
+                        <p className="truncate text-[11px] italic text-zinc-400">
                           {item.names.la}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[10px] text-zinc-400">
+                    <span className="shrink-0 rounded-md bg-white/6 px-2 py-0.5 text-[10px] text-zinc-300">
                       {t.systems[item.system]}
                     </span>
                   </button>
@@ -129,16 +137,71 @@ export function TopBar({
           )}
         </div>
 
-        {/* Direita: seletor de idioma compacto + botão discreto de informações/créditos */}
-        <div className="pointer-events-auto order-2 flex items-center gap-1.5 sm:order-3">
-          <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-lg">
+        {/* Direita: seletor de idioma (compacto no celular, completo no tablet/desktop) + info */}
+        <div className="pointer-events-auto relative flex shrink-0 items-center justify-end gap-1.5">
+          {/* Mobile: botão compacto de idioma com popover */}
+          <div className="relative sm:hidden">
+            <button
+              type="button"
+              onClick={() => setLangMenuOpen((prev) => !prev)}
+              aria-expanded={langMenuOpen}
+              aria-label={t.languageNames[language]}
+              className="flex h-10 items-center gap-1.5 rounded-full border border-white/12 bg-zinc-900/95 px-3 text-xs font-semibold uppercase text-zinc-100 shadow-lg transition hover:border-white/25"
+            >
+              <Globe className="h-3.5 w-3.5 text-zinc-400" />
+              <span>{language}</span>
+            </button>
+
+            {langMenuOpen && (
+              <div className="absolute right-0 top-full z-40 mt-2 flex flex-col gap-1 rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl">
+                <div className="flex items-center gap-1">
+                  {['pt', 'en', 'la'].map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => {
+                        onChangeLanguage(lang);
+                        setLangMenuOpen(false);
+                      }}
+                      className={`min-h-[36px] min-w-[40px] rounded-xl px-2.5 text-xs font-semibold uppercase transition ${
+                        language === lang
+                          ? 'bg-white text-zinc-950'
+                          : 'text-zinc-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+                {language !== 'la' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleLatinSubtitle();
+                      setLangMenuOpen(false);
+                    }}
+                    className={`min-h-[34px] rounded-xl px-2.5 text-[11px] font-medium transition ${
+                      showLatinSubtitle
+                        ? 'bg-white/12 text-zinc-100'
+                        : 'text-zinc-400 hover:bg-white/8'
+                    }`}
+                  >
+                    +LA · {t.showLatinSublabel}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Tablet e Desktop: seletor segmentado completo alinhado à direita */}
+          <div className="hidden h-10 items-center gap-0.5 rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-lg sm:flex">
             <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-zinc-400" />
             {['pt', 'en', 'la'].map((lang) => (
               <button
                 key={lang}
                 type="button"
                 onClick={() => onChangeLanguage(lang)}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase transition ${
+                className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold uppercase transition ${
                   language === lang
                     ? 'bg-white text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-100'
@@ -153,7 +216,7 @@ export function TopBar({
                 type="button"
                 onClick={onToggleLatinSubtitle}
                 title={t.showLatinSublabel}
-                className={`hidden rounded-full px-2 py-1 text-[10px] font-medium transition sm:inline-flex ${
+                className={`rounded-full px-2 py-1.5 text-[10px] font-medium transition ${
                   showLatinSubtitle
                     ? 'bg-white/12 text-zinc-100'
                     : 'text-zinc-500 hover:text-zinc-300'
@@ -169,16 +232,16 @@ export function TopBar({
             onClick={onOpenInfo}
             title={t.infoModalTitle}
             aria-label={t.infoModalTitle}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-zinc-900/94 text-zinc-400 shadow-lg transition hover:border-white/20 hover:text-zinc-100"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-zinc-900/95 text-zinc-300 shadow-lg transition hover:border-white/25 hover:text-white"
           >
-            <Info className="h-3.5 w-3.5" />
+            <Info className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Seções e modo quiz */}
-      <div className="flex justify-center gap-2">
-        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-lg">
+      {/* Linha 2: 5 Seções anatômicas com rolagem horizontal suave no celular e centralizadas no tablet/desktop */}
+      <div className="flex justify-center">
+        <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-lg">
           {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
             const isSelected = activeSection === id;
             const isMissing = anyGlbLoaded && requiredGlb && !availableGlbs[requiredGlb];
@@ -187,7 +250,7 @@ export function TopBar({
                 key={id}
                 type="button"
                 onClick={() => onSelectSection(id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 ${
                   isSelected
                     ? 'bg-white text-zinc-950 shadow-sm'
                     : isMissing

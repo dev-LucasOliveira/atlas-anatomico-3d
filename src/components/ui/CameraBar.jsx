@@ -4,7 +4,7 @@ import { translations } from '../../i18n/translations';
 const PRESETS = ['front', 'back', 'right', 'left', 'reset'];
 
 export function CameraBar({
-  hasSelection,
+  studyDockOpen,
   currentSystem,
   explodeMode,
   onPreset,
@@ -15,30 +15,30 @@ export function CameraBar({
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 z-10 flex justify-center px-3 transition-all ${
-        hasSelection ? 'bottom-[46dvh] lg:bottom-4' : 'bottom-4'
+      className={`pointer-events-none fixed inset-x-0 z-10 justify-center px-3 transition-all ${
+        studyDockOpen
+          ? 'hidden xl:bottom-4 xl:flex'
+          : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex lg:bottom-4'
       }`}
     >
-      <div className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-xl">
+      <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-xl">
         {(currentSystem || explodeMode === 'all') && (
           <button
             type="button"
             onClick={explodeMode === 'all' ? onRestoreExploded : onExplodeSystem}
-            className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+            className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
               explodeMode === 'all'
                 ? 'bg-amber-300 text-zinc-950 hover:bg-amber-200'
                 : 'text-zinc-300 hover:bg-white/10 hover:text-white'
             }`}
           >
             {explodeMode === 'all' ? (
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5" />
             ) : (
-              <Layers className="h-3 w-3" />
+              <Layers className="h-3.5 w-3.5" />
             )}
             <span>
-              {explodeMode === 'all'
-                ? t.restoreSystemLabel
-                : t.explodeSystemLabel}
+              {explodeMode === 'all' ? t.restoreSystemLabel : t.explodeSystemLabel}
             </span>
           </button>
         )}
@@ -47,9 +47,9 @@ export function CameraBar({
             key={preset}
             type="button"
             onClick={() => onPreset(preset)}
-            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+            className="flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
           >
-            {preset === 'reset' && <RotateCcw className="h-3 w-3" />}
+            {preset === 'reset' && <RotateCcw className="h-3.5 w-3.5" />}
             <span>{t.cameraPresets[preset]}</span>
           </button>
         ))}
