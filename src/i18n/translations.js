@@ -130,6 +130,7 @@ export const translations = {
     aiTutorSend: 'Enviar pergunta',
     aiTutorLoading: 'Gerando resposta...',
     aiTutorRequestError: 'Não foi possível enviar a pergunta.',
+    aiTutorUnavailable: 'O tutor IA ainda não está disponível neste endereço.',
     aiTutorDisclaimer:
       'Conteúdo educacional. A IA pode cometer erros e não substitui orientação médica.',
   },

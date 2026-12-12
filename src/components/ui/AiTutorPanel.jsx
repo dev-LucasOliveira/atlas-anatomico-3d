@@ -45,9 +45,23 @@ export function AiTutorPanel({ language, structure, open, onClose }) {
           history: messages,
         }),
       });
-      const payload = await response.json();
+      if (response.status === 404) {
+        throw new Error(t.aiTutorUnavailable);
+      }
+      const rawResponse = await response.text();
+      let payload = {};
+      if (rawResponse) {
+        try {
+          payload = JSON.parse(rawResponse);
+        } catch {
+          throw new Error(t.aiTutorRequestError);
+        }
+      }
       if (!response.ok) {
         throw new Error(payload?.error || t.aiTutorRequestError);
+      }
+      if (!payload.answer) {
+        throw new Error(t.aiTutorRequestError);
       }
       setMessages((prev) => [
         ...prev,
