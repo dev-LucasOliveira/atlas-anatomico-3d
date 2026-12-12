@@ -364,7 +364,7 @@ function translatePatternBone(baseName) {
     const ord = ribMatch[1];
     const ordPt = ORDINALS_PT[ord] ?? ord;
     return {
-      pt: `${ordPt.replace('(a)', 'a')} Costela`,
+      pt: `${ordPt.replace(/o\(a\)/g, 'a')} Costela`,
       en: `${ORDINALS_EN[ord] ?? ord} Rib`,
       la: `Costa (${ord})`,
       region: 'trunk',
@@ -376,7 +376,7 @@ function translatePatternBone(baseName) {
   const cartMatch = baseName.match(/^Costal cartilage of ([a-z]+) rib$/i);
   if (cartMatch) {
     const key = cartMatch[1][0].toUpperCase() + cartMatch[1].slice(1).toLowerCase();
-    const ordPt = (ORDINALS_PT[key] ?? key).replace('(a)', 'a');
+    const ordPt = (ORDINALS_PT[key] ?? key).replace(/o\(a\)/g, 'a');
     return {
       pt: `Cartilagem Costal da ${ordPt} Costela`,
       en: `Costal Cartilage of ${ORDINALS_EN[key] ?? key} Rib`,
@@ -408,7 +408,7 @@ function translatePatternBone(baseName) {
   const metaMatch = baseName.match(/^([A-Za-z]+) (metacarpal|metatarsal) bone$/);
   if (metaMatch) {
     const [, ord, kind] = metaMatch;
-    const ordPt = (ORDINALS_PT[ord] ?? ord).replace('(a)', 'o');
+    const ordPt = (ORDINALS_PT[ord] ?? ord).replace(/\(a\)/g, '');
     const isFoot = kind === 'metatarsal';
     return {
       pt: `${ordPt} ${isFoot ? 'Metatarso' : 'Metacarpo'}`,
