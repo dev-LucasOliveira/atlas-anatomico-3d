@@ -16,24 +16,35 @@ const SECTION_PRESETS = {
     skeletal: { visible: true, opacity: 1 },
     muscular: { visible: false, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
+    nervous: { visible: false, opacity: 1 },
     organs: { visible: false, opacity: 1 },
   },
   muscles: {
     skeletal: { visible: false, opacity: 1 },
     muscular: { visible: true, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
+    nervous: { visible: false, opacity: 1 },
     organs: { visible: false, opacity: 1 },
   },
   vessels: {
     skeletal: { visible: false, opacity: 1 },
     muscular: { visible: false, opacity: 1 },
     vascular: { visible: true, opacity: 1 },
+    nervous: { visible: false, opacity: 1 },
+    organs: { visible: false, opacity: 1 },
+  },
+  nervous: {
+    skeletal: { visible: false, opacity: 1 },
+    muscular: { visible: false, opacity: 1 },
+    vascular: { visible: false, opacity: 1 },
+    nervous: { visible: true, opacity: 1 },
     organs: { visible: false, opacity: 1 },
   },
   organs: {
     skeletal: { visible: false, opacity: 1 },
     muscular: { visible: false, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
+    nervous: { visible: false, opacity: 1 },
     organs: { visible: true, opacity: 1 },
   },
 };
@@ -42,6 +53,7 @@ const SECTION_REQUIRED_SYSTEM = {
   bones: 'skeletal',
   muscles: 'muscular',
   vessels: 'vascular',
+  nervous: 'nervous',
   organs: 'organs',
 };
 
@@ -54,6 +66,7 @@ export function App() {
     skeletal: true,
     muscular: false,
     vascular: false,
+    nervous: false,
     organs: false,
   });
   const [selectedId, setSelectedId] = useState(null);
@@ -140,7 +153,9 @@ export function App() {
       prev[structure.system] ? prev : { ...prev, [structure.system]: true },
     );
     if (
-      (structure.system === 'muscular' || structure.system === 'organs') &&
+      (structure.system === 'muscular' ||
+        structure.system === 'organs' ||
+        structure.system === 'nervous') &&
       isFasciaOrBursa(structure.id)
     ) {
       setShowFascia(true);
@@ -170,11 +185,24 @@ export function App() {
     setShowLandmarks(true);
     setActiveLandmarkId((prev) => (prev === landmark.id ? null : landmark.id));
     const [lx, ly, lz] = landmark.position;
+    let camPos;
+    if (landmark.dir) {
+      const [dx, dy, dz] = landmark.dir;
+      const dist = landmark.camDist ?? 0.22;
+      const len = Math.hypot(dx, dy + 0.16, dz) || 1;
+      camPos = [
+        lx + ((dx / len) * dist),
+        ly + (((dy + 0.16) / len) * dist),
+        lz + ((dz / len) * dist),
+      ];
+    } else {
+      camPos = [lx + (lx >= 0 ? 0.14 : -0.14), ly + 0.05, lz + 0.28];
+    }
     cameraSeq.current += 1;
     setCameraCommand({
       id: cameraSeq.current,
       target: [lx, ly, lz],
-      position: [lx + (lx >= 0 ? 0.14 : -0.14), ly + 0.05, lz + 0.28],
+      position: camPos,
     });
   }, []);
 

@@ -6,6 +6,7 @@ const SYSTEM_DOT_COLOR = {
   skeletal: 'bg-stone-300',
   muscular: 'bg-rose-400',
   vascular: 'bg-red-500',
+  nervous: 'bg-yellow-300',
   organs: 'bg-amber-400',
 };
 
@@ -13,6 +14,7 @@ const SECTION_ITEMS = [
   { id: 'bones', dot: 'bg-stone-300', requiredGlb: 'skeletal' },
   { id: 'muscles', dot: 'bg-rose-400', requiredGlb: 'muscular' },
   { id: 'vessels', dot: 'bg-red-500', requiredGlb: 'vascular' },
+  { id: 'nervous', dot: 'bg-yellow-300', requiredGlb: 'nervous' },
   { id: 'organs', dot: 'bg-amber-400', requiredGlb: 'organs' },
 ];
 

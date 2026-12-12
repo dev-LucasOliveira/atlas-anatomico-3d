@@ -6,6 +6,7 @@ const SYSTEM_META = [
   { id: 'skeletal', badgeColor: 'bg-stone-300' },
   { id: 'muscular', badgeColor: 'bg-rose-400' },
   { id: 'vascular', badgeColor: 'bg-red-500' },
+  { id: 'nervous', badgeColor: 'bg-yellow-300' },
   { id: 'organs', badgeColor: 'bg-amber-400' },
 ];
 
@@ -137,7 +138,7 @@ export function LayersPanel({
                       </span>
                     </div>
 
-                    {(id === 'muscular' || id === 'organs') && hasGlb && (
+                    {(id === 'muscular' || id === 'organs' || id === 'nervous') && hasGlb && (
                       <label className="flex cursor-pointer items-center gap-2 text-[11px] text-zinc-300 select-none">
                         <input
                           type="checkbox"

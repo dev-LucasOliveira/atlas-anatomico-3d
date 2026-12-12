@@ -91,6 +91,16 @@ function resolveMaterialSpec(srcMat, system, partName, isMirrored) {
     if (/^organ/i.test(matName) || /^bronchi/i.test(matName)) {
       color.set(getOrganColorByName(partName));
     }
+  } else if (system === 'nervous') {
+    if (/^frontal lobe/i.test(matName)) color.set('#df9a8c');
+    else if (/^parietal lobe/i.test(matName)) color.set('#d9b38c');
+    else if (/^temporal lobe/i.test(matName)) color.set('#c99b84');
+    else if (/^occipital lobe/i.test(matName)) color.set('#b8969e');
+    else if (/^limbic lobe/i.test(matName)) color.set('#d4878f');
+    else if (/^insula/i.test(matName)) color.set('#c78c80');
+    else if (/^interlobar sulci/i.test(matName)) color.set('#7d5c55');
+    else if (/^nerve/i.test(matName)) color.set('#e8c547');
+    else if (/^bone/i.test(matName)) color.set('#ebe2d0');
   }
 
   const baseOpacity = /fascia|peritoneum/i.test(matName) ? 0.3 : (srcMat?.opacity ?? 1);
@@ -249,7 +259,9 @@ function GlbScene({
 
     for (const [partId, meshes] of meshesByPartId.entries()) {
       const hiddenFascia =
-        (system === 'muscular' || system === 'organs') && !showFascia && isFasciaOrBursa(partId);
+        (system === 'muscular' || system === 'organs' || system === 'nervous') &&
+        !showFascia &&
+        isFasciaOrBursa(partId);
       for (const mesh of meshes) {
         mesh.visible = !hiddenFascia;
         mesh.layers.set(hiddenFascia ? 1 : 0);

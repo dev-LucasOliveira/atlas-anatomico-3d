@@ -1,7 +1,7 @@
 export const translations = {
   pt: {
     appTitle: 'Atlas Anatômico 3D',
-    searchPlaceholder: 'Buscar osso, músculo, vaso ou órgão...',
+    searchPlaceholder: 'Buscar osso, músculo, vaso, nervo ou órgão...',
     noResults: 'Nenhuma estrutura encontrada.',
     layersTitle: 'Camadas',
     opacityLabel: 'Opacidade',
@@ -28,6 +28,7 @@ export const translations = {
       skeletal: 'Esquelético',
       muscular: 'Muscular',
       vascular: 'Vascular',
+      nervous: 'Nervoso',
       organs: 'Órgãos',
     },
     regions: {
@@ -47,6 +48,7 @@ export const translations = {
       bones: 'Ossos',
       muscles: 'Músculos',
       vessels: 'Vasos',
+      nervous: 'Nervos',
       organs: 'Órgãos',
     },
     missingSectionHint: (fileName) =>
@@ -59,7 +61,7 @@ export const translations = {
   },
   en: {
     appTitle: '3D Anatomy Atlas',
-    searchPlaceholder: 'Search bone, muscle, vessel, or organ...',
+    searchPlaceholder: 'Search bone, muscle, vessel, nerve, or organ...',
     noResults: 'No anatomical structure found.',
     layersTitle: 'Layers',
     opacityLabel: 'Opacity',
@@ -86,6 +88,7 @@ export const translations = {
       skeletal: 'Skeletal',
       muscular: 'Muscular',
       vascular: 'Vascular',
+      nervous: 'Nervous',
       organs: 'Organs',
     },
     regions: {
@@ -105,6 +108,7 @@ export const translations = {
       bones: 'Bones',
       muscles: 'Muscles',
       vessels: 'Vessels',
+      nervous: 'Nervous',
       organs: 'Organs',
     },
     missingSectionHint: (fileName) =>
@@ -117,7 +121,7 @@ export const translations = {
   },
   la: {
     appTitle: 'Atlas Anatomicus 3D',
-    searchPlaceholder: 'Quaere os, musculum, vas, organum...',
+    searchPlaceholder: 'Quaere os, musculum, vas, nervum, organum...',
     noResults: 'Nulla structura inventa est.',
     layersTitle: 'Strata',
     opacityLabel: 'Opacitas',
@@ -144,6 +148,7 @@ export const translations = {
       skeletal: 'Systema Skeletale',
       muscular: 'Systema Musculare',
       vascular: 'Systema Cardiovasculare',
+      nervous: 'Systema Nervosum',
       organs: 'Viscera',
     },
     regions: {
@@ -163,6 +168,7 @@ export const translations = {
       bones: 'Ossa',
       muscles: 'Musculi',
       vessels: 'Vasa',
+      nervous: 'Nervi',
       organs: 'Viscera',
     },
     missingSectionHint: (fileName) =>

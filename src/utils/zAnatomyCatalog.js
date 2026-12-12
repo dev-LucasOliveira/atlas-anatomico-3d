@@ -355,6 +355,56 @@ const GROUP_DESCRIPTIONS = {
       en: 'Maintains systemic homeostasis and vital physiological functions.',
     },
   },
+  brain: {
+    summary: {
+      pt: 'Estrutura do sistema nervoso central (córtex cerebral, núcleos da base, diencéfalo, tronco encefálico ou cerebelo).',
+      en: 'Central nervous system structure (cerebral cortex, basal ganglia, diencephalon, brainstem, or cerebellum).',
+    },
+    functionText: {
+      pt: 'Integra informações sensoriais, comanda a motricidade voluntária, equilíbrio, cognição, memória e funções autonômicas.',
+      en: 'Integrates sensory input and coordinates motor control, balance, cognition, memory, and autonomic regulation.',
+    },
+  },
+  nerve: {
+    summary: {
+      pt: 'Feixe neural periférico, raiz de nervo craniano ou cadeia ganglionar autonômica.',
+      en: 'Peripheral nerve bundle, cranial nerve root, or autonomic ganglion chain.',
+    },
+    functionText: {
+      pt: 'Conduz impulsos elétricos motores, sensitivos ou autonômicos entre o sistema nervoso central e os órgãos-alvo.',
+      en: 'Transmits motor, sensory, or autonomic impulses between the central nervous system and target tissues.',
+    },
+  },
+  ventricle: {
+    summary: {
+      pt: 'Cavidade encefálica ou estrutura produtora/condutora de líquido cerebrospinal (líquor).',
+      en: 'Cerebral ventricular cavity or choroid structure producing and circulating cerebrospinal fluid (CSF).',
+    },
+    functionText: {
+      pt: 'Produz e circula o líquor para proteção mecânica, amortecimento e homeostase química do encéfalo.',
+      en: 'Produces and circulates CSF for mechanical cushioning and biochemical homeostasis of the brain.',
+    },
+  },
+  sense_organ: {
+    summary: {
+      pt: 'Estrutura especializada dos órgãos dos sentidos (aparelho auditivo/vestibular ou aparelho lacrimal/ocular).',
+      en: 'Specialized sensory apparatus structure (auditory/vestibular inner ear or lacrimal/ocular system).',
+    },
+    functionText: {
+      pt: 'Capta estímulos sensoriais especiais (audição, equilíbrio) ou protege e lubrifica o bulbo ocular.',
+      en: 'Transduces special sensory stimuli (hearing, balance) or lubricates and protects the eyeball.',
+    },
+  },
+  meninges: {
+    summary: {
+      pt: 'Membrana conjuntiva meníngea (dura-máter, foice cerebral ou tentório cerebelar) que reveste e compartimenta o SNC.',
+      en: 'Dural meningeal fold or sheath surrounding and compartmentalizing the central nervous system.',
+    },
+    functionText: {
+      pt: 'Sustenta e protege mecanicamente o encéfalo e a medula espinal dentro do crânio e canal vertebral.',
+      en: 'Mechanically stabilizes and protects the brain and spinal cord within the cranial vault and spinal canal.',
+    },
+  },
 };
 
 function translatePatternBone(baseName) {
@@ -752,6 +802,213 @@ function translateNonSkeletalStructure(baseName, system) {
     return { pt, en: cleanBase, la, region, group };
   }
 
+  if (system === 'nervous') {
+    const cleanNeuro = cleanBase.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+    const regionNeuro = /spinal|sympathetic/i.test(cleanNeuro) ? 'trunk' : 'head';
+
+    const exactNeuro = {
+      'Fourth ventricle': { pt: 'Quarto Ventrículo', la: 'Ventriculus quartus', group: 'ventricle' },
+      'Third ventricle': { pt: 'Terceiro Ventrículo', la: 'Ventriculus tertius', group: 'ventricle' },
+      'Lateral ventricle': { pt: 'Ventrículo Lateral', la: 'Ventriculus lateralis', group: 'ventricle' },
+      'Aqueduct of midbrain': { pt: 'Aqueduto do Mesencéfalo (de Sylvius)', la: 'Aqueductus mesencephali', group: 'ventricle' },
+      'Choroid plexus': { pt: 'Plexo Corióideo', la: 'Plexus choroideus', group: 'ventricle' },
+      'Medulla oblongata': { pt: 'Bulbo (Medula Oblonga)', la: 'Medulla oblongata', group: 'brain' },
+      Olive: { pt: 'Oliva Bulbar', la: 'Oliva', group: 'brain' },
+      'Pyramid of medulla oblongata': { pt: 'Pirâmide Bulbar', la: 'Pyramis medullae oblongatae', group: 'brain' },
+      Pons: { pt: 'Ponte', la: 'Pons', group: 'brain' },
+      Midbrain: { pt: 'Mesencéfalo', la: 'Mesencephalon', group: 'brain' },
+      'Base of peduncle': { pt: 'Base do Pedúnculo Cerebral', la: 'Basis pedunculi cerebralis', group: 'brain' },
+      'Interpeduncular fossa': { pt: 'Fossa Interpeduncular', la: 'Fossa interpeduncularis', group: 'brain' },
+      'Superior colliculus': { pt: 'Colículo Superior', la: 'Colliculus superior', group: 'brain' },
+      'Inferior colliculus': { pt: 'Colículo Inferior', la: 'Colliculus inferior', group: 'brain' },
+      'Red nucleus': { pt: 'Núcleo Rubro', la: 'Nucleus ruber', group: 'brain' },
+      Thalamus: { pt: 'Tálamo', la: 'Thalamus', group: 'brain' },
+      Hypothalamus: { pt: 'Hipotálamo', la: 'Hypothalamus', group: 'brain' },
+      Habenula: { pt: 'Habênula', la: 'Habenula', group: 'brain' },
+      'Mamillary body': { pt: 'Corpo Mamilar', la: 'Corpus mamillare', group: 'brain' },
+      'Lateral geniculate body': { pt: 'Corpo Geniculado Lateral', la: 'Corpus geniculatum laterale', group: 'brain' },
+      'Medial geniculate body': { pt: 'Corpo Geniculado Medial', la: 'Corpus geniculatum mediale', group: 'brain' },
+      'Optic chiasm': { pt: 'Quiasma Óptico', la: 'Chiasma opticum', group: 'nerve' },
+      'Optic tract': { pt: 'Trato Óptico', la: 'Tractus opticus', group: 'nerve' },
+      'Posterior commissure': { pt: 'Comissura Posterior', la: 'Commissura posterior', group: 'brain' },
+      'Anterior commissure': { pt: 'Comissura Anterior', la: 'Commissura anterior', group: 'brain' },
+      'Hippocampal commissure': { pt: 'Comissura do Hipocampo', la: 'Commissura fornicis', group: 'brain' },
+      'Corpus callosum': { pt: 'Corpo Caloso', la: 'Corpus callosum', group: 'brain' },
+      Fornix: { pt: 'Fórnix', la: 'Fornix', group: 'brain' },
+      'Septum pellucidum': { pt: 'Septo Pelúcido', la: 'Septum pellucidum', group: 'brain' },
+      'Stria terminalis': { pt: 'Estria Terminal', la: 'Stria terminalis', group: 'brain' },
+      'Stria medullaris thalami': { pt: 'Estria Medular do Tálamo', la: 'Stria medullaris thalami', group: 'brain' },
+      'White matter of telencephalon': { pt: 'Substância Branca do Telencéfalo', la: 'Substantia alba telencephali', group: 'brain' },
+      'Amygdaloid body': { pt: 'Corpo Amigdaloide (Amígdala)', la: 'Corpus amygdaloideum', group: 'brain' },
+      'Septal nuclei': { pt: 'Núcleos Septais', la: 'Nuclei septales', group: 'brain' },
+      'Caudate nucleus': { pt: 'Núcleo Caudado', la: 'Nucleus caudatus', group: 'brain' },
+      Putamen: { pt: 'Putâmen', la: 'Putamen', group: 'brain' },
+      'Globus pallidus': { pt: 'Globo Pálido', la: 'Globus pallidus', group: 'brain' },
+      'Lentiform nucleus': { pt: 'Núcleo Lentiforme', la: 'Nucleus lentiformis', group: 'brain' },
+      Hippocampus: { pt: 'Hipocampo', la: 'Hippocampus', group: 'brain' },
+      Cuneus: { pt: 'Cúneo', la: 'Cuneus', group: 'brain' },
+      Precuneus: { pt: 'Pré-Cúneo', la: 'Praecuneus', group: 'brain' },
+      Culmen: { pt: 'Cúlmen do Cerebelo', la: 'Culmen', group: 'brain' },
+      Declive: { pt: 'Declive do Cerebelo', la: 'Declive', group: 'brain' },
+      Flocculus: { pt: 'Flóculo do Cerebelo', la: 'Flocculus', group: 'brain' },
+      'Central lobule': { pt: 'Lóbulo Central do Cerebelo', la: 'Lobulus centralis', group: 'brain' },
+      'Wing of central lobule': { pt: 'Asa do Lóbulo Central', la: 'Ala lobuli centralis', group: 'brain' },
+      'Folium of vermis': { pt: 'Fólio do Vérmis', la: 'Folium vermis', group: 'brain' },
+      'Tuber of vermis': { pt: 'Túber do Vérmis', la: 'Tuber vermis', group: 'brain' },
+      'Pyramis of vermis': { pt: 'Pirâmide do Vérmis', la: 'Pyramis vermis', group: 'brain' },
+      'Uvula of vermis': { pt: 'Úvula do Vérmis', la: 'Uvula vermis', group: 'brain' },
+      'Nodule of vermis': { pt: 'Nódulo do Vérmis', la: 'Nodulus vermis', group: 'brain' },
+      'Lingula of cerebellum': { pt: 'Língula do Cerebelo', la: 'Lingula cerebelli', group: 'brain' },
+      'Tonsil of cerebellum': { pt: 'Tonsila do Cerebelo', la: 'Tonsilla cerebelli', group: 'brain' },
+      'Peduncle of flocculus': { pt: 'Pedúnculo do Flóculo', la: 'Pedunculus flocculi', group: 'brain' },
+      'Superior cerebellar peduncle': { pt: 'Pedúnculo Cerebelar Superior', la: 'Pedunculus cerebellaris superior', group: 'brain' },
+      'Lat_Fis-ant-Horizont': {
+        pt: 'Ramo Horizontal Anterior do Sulco Lateral',
+        en: 'Anterior Horizontal Ramus of Lateral Sulcus',
+        la: 'Ramus anterior horizontalis sulci lateralis',
+        group: 'brain',
+      },
+      'Lat_Fis-ant-Vertical': {
+        pt: 'Ramo Ascendente Anterior do Sulco Lateral',
+        en: 'Anterior Ascending Ramus of Lateral Sulcus',
+        la: 'Ramus anterior ascendens sulci lateralis',
+        group: 'brain',
+      },
+      'Lat_Fis-post': {
+        pt: 'Ramo Posterior do Sulco Lateral (Fissura de Sylvius)',
+        en: 'Posterior Ramus of Lateral Sulcus',
+        la: 'Ramus posterior sulci lateralis',
+        group: 'brain',
+      },
+      'Sulcus interm_prim-Jensen': {
+        pt: 'Sulco Intermédio Primário (de Jensen)',
+        en: 'Primary Intermediate Sulcus (of Jensen)',
+        la: 'Sulcus intermedius primus',
+        group: 'brain',
+      },
+      'Falx cerebri': { pt: 'Foice do Cérebro', la: 'Falx cerebri', group: 'meninges' },
+      'Tentorium cerebelli': { pt: 'Tentório do Cerebelo', la: 'Tentorium cerebelli', group: 'meninges' },
+      'Spinal dura': { pt: 'Dura-Máter Espinal', la: 'Dura mater spinalis', group: 'meninges' },
+      'Ganglia of sympathetic trunk': { pt: 'Gânglios do Tronco Simpático', la: 'Ganglia trunci sympathici', group: 'nerve' },
+      'Motor root of trigeminal nerve': { pt: 'Raiz Motora do Nervo Trigêmeo (NC V)', la: 'Radix motoria nervi trigemini', group: 'nerve' },
+      'Sensory root of trigeminal nerve': { pt: 'Raiz Sensitiva do Nervo Trigêmeo (NC V)', la: 'Radix sensoria nervi trigemini', group: 'nerve' },
+      'Cochlear nerve': { pt: 'Nervo Coclear (NC VIII)', la: 'Nervus cochlearis', group: 'nerve' },
+      'Tympanic membrane': { pt: 'Membrana Timpânica (Tímpano)', la: 'Membrana tympanica', group: 'sense_organ' },
+      Cochlea: { pt: 'Cóclea', la: 'Cochlea', group: 'sense_organ' },
+      Vestibule: { pt: 'Vestíbulo da Orelha Interna', la: 'Vestibulum labyrinthi', group: 'sense_organ' },
+      'Auditory tube': { pt: 'Tuba Auditiva (de Eustáquio)', la: 'Tuba auditiva', group: 'sense_organ' },
+      'Lacrimal gland': { pt: 'Glândula Lacrimal', la: 'Glandula lacrimalis', group: 'sense_organ' },
+      'Lacrimal sac': { pt: 'Saco Lacrimal', la: 'Saccus lacrimalis', group: 'sense_organ' },
+      'Lacrimal canaliculus': { pt: 'Canalículo Lacrimal', la: 'Canaliculus lacrimalis', group: 'sense_organ' },
+      'Ampulla of lacrimal canaliculus': { pt: 'Ampola do Canalículo Lacrimal', la: 'Ampulla canaliculi lacrimalis', group: 'sense_organ' },
+      'Nasolacrimal duct': { pt: 'Ducto Nasolacrimal', la: 'Ductus nasolacrimalis', group: 'sense_organ' },
+      'Suspensory ligament of eyeball': { pt: 'Ligamento Suspensor do Bulbo do Olho', la: 'Ligamentum suspensorium bulbi', group: 'sense_organ' },
+    };
+
+    if (exactNeuro[cleanNeuro]) {
+      const m = exactNeuro[cleanNeuro];
+      return {
+        pt: m.pt,
+        en: m.en ?? cleanNeuro,
+        la: m.la,
+        region: regionNeuro,
+        group: m.group,
+      };
+    }
+
+    const groupNeuro = /nerve|gangli|root/i.test(cleanNeuro)
+      ? 'nerve'
+      : /lacrimal|cochlea|vestibul|tympan|eyeball/i.test(cleanNeuro)
+        ? 'sense_organ'
+        : 'brain';
+
+    let pt = cleanNeuro
+      .replace(/^Straight gyrus \(Gyrus rectus\)$/i, 'Giro Reto')
+      .replace(/^Insula \(.+\)$/i, 'Ínsula (Giro Subcentral e Sulcos)')
+      .replace(/^Opercular part of inferior frontal gyrus$/i, 'Parte Opercular do Giro Frontal Inferior')
+      .replace(/^Triangular part of inferior frontal gyrus$/i, 'Parte Triangular do Giro Frontal Inferior')
+      .replace(/^Orbital part of inferior frontal gyrus$/i, 'Parte Orbital do Giro Frontal Inferior')
+      .replace(/^Accessory nucleus of oculomotor nerve$/i, 'Núcleo Acessório do Nervo Oculomotor (Edinger-Westphal)')
+      .replace(/^Nucleus of oculomotor nerve$/i, 'Núcleo do Nervo Oculomotor (NC III)')
+      .replace(/^Nucleus of abducens nerve$/i, 'Núcleo do Nervo Abducente (NC VI)')
+      .replace(/^Motor nucleus of facial nerve$/i, 'Núcleo Motor do Nervo Facial (NC VII)')
+      .replace(/^Nucleus of accessory nerve$/i, 'Núcleo do Nervo Acessório (NC XI)')
+      .replace(/^Superior salivatory nucleus$/i, 'Núcleo Salivatório Superior')
+      .replace(/^Anterior cochlear nucleus$/i, 'Núcleo Coclear Anterior')
+      .replace(/^Vestibular nuclei$/i, 'Núcleos Vestibulares')
+      .replace(/gyrus and sulcus/gi, 'Giro e Sulco')
+      .replace(/gyri/gi, 'Giros')
+      .replace(/gyrus/gi, 'Giro')
+      .replace(/sulci/gi, 'Sulcos')
+      .replace(/sulcus/gi, 'Sulco')
+      .replace(/lobule/gi, 'Lóbulo')
+      .replace(/pole/gi, 'Polo')
+      .replace(/plane/gi, 'Plano')
+      .replace(/insula/gi, 'Ínsula')
+      .replace(/cingulate/gi, 'do Cíngulo')
+      .replace(/precentral/gi, 'Pré-Central')
+      .replace(/postcentral/gi, 'Pós-Central')
+      .replace(/paracentral/gi, 'Paracentral')
+      .replace(/supramarginal/gi, 'Supramarginal')
+      .replace(/angular/gi, 'Angular')
+      .replace(/lingual/gi, 'Lingual')
+      .replace(/calcarine/gi, 'Calcarino')
+      .replace(/parieto-occipital/gi, 'Parieto-Occipital')
+      .replace(/occipitotemporal/gi, 'Occipitotemporal')
+      .replace(/frontopolar/gi, 'Frontopolar')
+      .replace(/frontomarginal/gi, 'Frontomarginal')
+      .replace(/intraparietal/gi, 'Intraparietal')
+      .replace(/subparietal/gi, 'Subparietal')
+      .replace(/collateral/gi, 'Colateral')
+      .replace(/olfactory/gi, 'Olfatório')
+      .replace(/circular/gi, 'Circular')
+      .replace(/lunate/gi, 'Semilunar')
+      .replace(/quadrangular/gi, 'Quadrangular')
+      .replace(/semilunar/gi, 'Semilunar')
+      .replace(/biventral/gi, 'Biventral')
+      .replace(/gracile/gi, 'Grácil')
+      .replace(/parahippocampal/gi, 'Para-Hipocampal')
+      .replace(/H-shaped orbital/gi, 'Orbitais em H')
+      .replace(/frontal/gi, 'Frontal')
+      .replace(/parietal/gi, 'Parietal')
+      .replace(/temporal/gi, 'Temporal')
+      .replace(/occipital/gi, 'Occipital')
+      .replace(/orbital/gi, 'Orbital')
+      .replace(/central/gi, 'Central')
+      .replace(/transverse/gi, 'Transverso')
+      .replace(/middle/gi, 'Médio')
+      .replace(/superior/gi, 'Superior')
+      .replace(/inferior/gi, 'Inferior')
+      .replace(/anterior/gi, 'Anterior')
+      .replace(/posterior/gi, 'Posterior')
+      .replace(/lateral/gi, 'Lateral')
+      .replace(/medial/gi, 'Medial')
+      .replace(/dorsal/gi, 'Dorsal')
+      .replace(/ventral/gi, 'Ventral')
+      .replace(/marginal/gi, 'Marginal')
+      .replace(/posteroventral/gi, 'Póstero-Ventral')
+      .replace(/\bpart\b/gi, 'Parte')
+      .replace(/\bof\b/gi, 'da');
+
+    // Reordena substantivo principal ("Giro", "Sulco", "Lóbulo", "Polo", "Plano") para o início em português
+    const headReorder = pt.match(/^(.+?)\s+(Giro e Sulco|Giros|Giro|Sulcos|Sulco|Lóbulo|Polo|Plano)(\s*\(.+\))?$/i);
+    if (headReorder) {
+      const [, mods, headWord, paren] = headReorder;
+      pt = `${headWord} ${mods.trim()}${paren ?? ''}`;
+    }
+
+    let la = cleanNeuro
+      .replace(/\(.+\)/g, '')
+      .trim();
+    if (/\bgyrus$/i.test(la)) la = `Gyrus ${la.replace(/\s*gyrus$/i, '').toLowerCase()}`;
+    else if (/\bgyri$/i.test(la)) la = `Gyri ${la.replace(/\s*gyri$/i, '').toLowerCase()}`;
+    else if (/\bsulcus$/i.test(la)) la = `Sulcus ${la.replace(/\s*sulcus$/i, '').toLowerCase()}`;
+    else if (/\bsulci$/i.test(la)) la = `Sulci ${la.replace(/\s*sulci$/i, '').toLowerCase()}`;
+    else if (/\blobule$/i.test(la)) la = `Lobulus ${la.replace(/\s*lobule$/i, '').toLowerCase()}`;
+
+    return { pt, en: cleanNeuro, la, region: regionNeuro, group: groupNeuro };
+  }
+
   // Sistema visceral / órgãos
   const organExact = {
     Liver: { pt: 'Fígado', la: 'Hepar' },
@@ -833,8 +1090,10 @@ function translateNonSkeletalStructure(baseName, system) {
 }
 
 export function isFasciaOrBursa(name) {
-  return /fascia|retinaculum|septum|aponeurosis|bursa|iliopectineal arch|transverse metatarsal ligament|^pleura$|^greater omentum$|^lesser omentum$|^mesocolon$|^meso-appendix$/i.test(
-    name ?? '',
+  const n = name ?? '';
+  if (/^septum pellucidum|^septum of/i.test(n)) return false;
+  return /fascia|retinaculum|septum|aponeurosis|bursa|iliopectineal arch|transverse metatarsal ligament|^pleura$|^greater omentum$|^lesser omentum$|^mesocolon$|^meso-appendix$|^falx cerebri$|^tentorium cerebelli|^spinal dura$/i.test(
+    n,
   );
 }
 
@@ -843,11 +1102,11 @@ function formatPortugueseSide(ptBase, side) {
   if (/^(Artérias|Veias|Células)\b/i.test(ptBase)) {
     return side === 'l' ? ' Esquerdas' : ' Direitas';
   }
-  if (/^(Ossos|Músculos|Ramos)\b/i.test(ptBase)) {
+  if (/^(Ossos|Músculos|Ramos|Giros|Sulcos|Núcleos|Gânglios)\b/i.test(ptBase)) {
     return side === 'l' ? ' Esquerdos' : ' Direitos';
   }
   const isFeminine =
-    /^(Artéria|Veia|Clavícula|Escápula|Patela|Tíbia|Fíbula|Ulna|Costela|Cartilagem|Falange|Maxila|Concha|Bigorna|Fáscia|Bolsa|Aponeurose|Cabeça|Porção|Glândula|Cúspide|Valva|Pelve|Primeira|Segunda|Terceira|Quarta|Quinta|Sexta|Sétima|Oitava|Nona|Décima)\b/i.test(
+    /^(Artéria|Veia|Clavícula|Escápula|Patela|Tíbia|Fíbula|Ulna|Costela|Cartilagem|Falange|Maxila|Concha|Bigorna|Fáscia|Bolsa|Aponeurose|Cabeça|Porção|Parte|Glândula|Cúspide|Valva|Pelve|Oliva|Pirâmide|Ponte|Base|Fossa|Ínsula|Estria|Substância|Asa|Tonsila|Raiz|Membrana|Cóclea|Tuba|Ampola|Foice|Dura-Máter|Primeira|Segunda|Terceira|Quarta|Quinta|Sexta|Sétima|Oitava|Nona|Décima)\b/i.test(
       ptBase,
     );
   if (isFeminine) {
@@ -859,13 +1118,13 @@ function formatPortugueseSide(ptBase, side) {
 function formatLatinSide(laBase, side) {
   if (!side) return '';
   if (
-    /^(Arteria|Vena|Clavicula|Scapula|Patella|Tibia|Fibula|Ulna|Costa|Maxilla|Cartilago|Phalanx|Glandula|Fascia|Bursa|Concha|Aponeurosis)\b/i.test(
+    /^(Arteria|Vena|Clavicula|Scapula|Patella|Tibia|Fibula|Ulna|Costa|Maxilla|Cartilago|Phalanx|Glandula|Fascia|Bursa|Concha|Aponeurosis|Oliva|Pyramis|Pons|Basis|Fossa|Insula|Stria|Substantia|Ala|Tonsilla|Radix|Membrana|Cochlea|Tuba|Ampulla|Pars)\b/i.test(
       laBase,
     )
   ) {
     return side === 'l' ? ' sinistra' : ' dextra';
   }
-  if (/^(Femur|Os\b|Ligamentum|Retinaculum|Septum)\b/i.test(laBase)) {
+  if (/^(Femur|Os\b|Ligamentum|Retinaculum|Septum|Corpus|Tentorium|Chiasma|Putamen|Vestibulum)\b/i.test(laBase)) {
     return side === 'l' ? ' sinistrum' : ' dextrum';
   }
   return side === 'l' ? ' sinister' : ' dexter';

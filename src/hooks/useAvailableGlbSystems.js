@@ -4,6 +4,7 @@ export const SYSTEM_GLB_PATHS = {
   skeletal: '/models/skeleton.glb',
   muscular: '/models/muscles.glb',
   vascular: '/models/vessels.glb',
+  nervous: '/models/nervous.glb',
   organs: '/models/organs.glb',
 };
 
@@ -16,6 +17,7 @@ export function useAvailableGlbSystems() {
     skeletal: false,
     muscular: false,
     vascular: false,
+    nervous: false,
     organs: false,
   });
 

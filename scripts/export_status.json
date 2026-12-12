@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "top_collections": [
+    "1: Skeletal system",
+    "2: Muscular insertions",
+    "3: Joints",
+    "4: Muscular system",
+    "5: Cardiovascular system",
+    "6: Lymphoid organs",
+    "7: Nervous system & Sense organs",
+    "8: Visceral systems",
+    "9: Regions of human body",
+    "Reference lines, reference planes, movements",
+    "Cross section planes",
+    "Bonus collection"
+  ],
+  "found_collections": {
+    "skeletal": "1: Skeletal system",
+    "insertions": "2: Muscular insertions",
+    "nervous": "7: Nervous system & Sense organs"
+  },
+  "landmarks_cached": true,
+  "nervous_meshes_selected": 260,
+  "nervous_glb_exists": true,
+  "nervous_glb_bytes": 9596940,
+  "landmarks_json_bytes": 964534
+}
