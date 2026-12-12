@@ -1,4 +1,4 @@
-import { Globe, Info, Layers, Search, Sparkles, Target, X } from 'lucide-react';
+import { Globe, Info, Search, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -31,17 +31,11 @@ export function TopBar({
   catalog,
   activeSection,
   availableGlbs,
-  layersOpen,
   onSelectSection,
   onChangeLanguage,
   onToggleLatinSubtitle,
   onSelectStructure,
-  onToggleLayers,
   onOpenInfo,
-  quizActive,
-  onToggleQuiz,
-  aiTutorOpen,
-  onOpenAiTutor,
 }) {
   const t = translations.pt;
   const [query, setQuery] = useState('');
@@ -72,21 +66,6 @@ export function TopBar({
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2.5 p-3 sm:p-4">
       <div className="relative flex flex-wrap items-center justify-between gap-2">
-        {/* Esquerda: botão limpo de Camadas (sem card pesado de logo/contador) */}
-        <button
-          type="button"
-          onClick={onToggleLayers}
-          aria-label={t.layersTitle}
-          className={`pointer-events-auto flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-lg transition ${
-            layersOpen
-              ? 'border-white/30 bg-white text-zinc-950'
-              : 'border-white/10 bg-zinc-900/94 text-zinc-200 hover:border-white/20 hover:bg-zinc-800 hover:text-white'
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span>{t.layersTitle}</span>
-        </button>
-
         {/* Centro: barra de busca limpa */}
         <div className="pointer-events-auto relative order-3 w-full sm:absolute sm:left-1/2 sm:order-2 sm:w-[min(28rem,calc(100%-19rem))] sm:-translate-x-1/2">
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/94 px-4 py-2 shadow-lg transition focus-within:border-white/25 focus-within:bg-zinc-900">
@@ -226,32 +205,6 @@ export function TopBar({
             );
           })}
         </div>
-        <button
-          type="button"
-          onClick={onToggleQuiz}
-          aria-label={t.quizButton}
-          className={`pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-lg transition ${
-            quizActive
-              ? 'border-amber-300/60 bg-amber-300 text-zinc-950'
-              : 'border-white/10 bg-zinc-900/94 text-zinc-200 hover:border-amber-300/40 hover:text-amber-200'
-          }`}
-        >
-          <Target className="h-3.5 w-3.5" />
-          <span>{t.quizButton}</span>
-        </button>
-        <button
-          type="button"
-          onClick={onOpenAiTutor}
-          aria-label={t.aiTutorButton}
-          className={`pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-lg transition ${
-            aiTutorOpen
-              ? 'border-amber-300/60 bg-amber-300 text-zinc-950'
-              : 'border-white/10 bg-zinc-900/94 text-zinc-200 hover:border-amber-300/40 hover:text-amber-200'
-          }`}
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{t.aiTutorButton}</span>
-        </button>
       </div>
     </header>
   );

@@ -133,6 +133,11 @@ export const translations = {
     aiTutorUnavailable: 'O tutor IA ainda não está disponível neste endereço.',
     aiTutorDisclaimer:
       'Conteúdo educacional. A IA pode cometer erros e não substitui orientação médica.',
+    studyButton: 'Estudar',
+    studyClose: 'Fechar painel de estudo',
+    studyStructureTab: 'Estrutura',
+    studyTutorTab: 'Tutor IA',
+    studySelectStructureHint: 'Selecione uma estrutura no modelo para ver sua ficha.',
   },
   en: {
     appTitle: '3D Anatomy Atlas',

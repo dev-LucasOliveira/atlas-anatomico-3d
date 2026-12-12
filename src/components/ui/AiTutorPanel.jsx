@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { translations } from '../../i18n/translations';
 import { buildAiTutorContext } from '../../utils/aiTutorContext';
 
-export function AiTutorPanel({ language, structure, open, onClose }) {
+export function AiTutorPanel({ language, structure, open, onClose, embedded = false }) {
   const t = translations.pt;
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -78,9 +78,14 @@ export function AiTutorPanel({ language, structure, open, onClose }) {
     setInput(suggestion);
   };
 
-  return (
-    <aside className="pointer-events-none fixed inset-x-3 top-36 z-30 sm:inset-x-auto sm:right-4 sm:top-20 sm:w-[360px]">
-      <section className="pointer-events-auto flex max-h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55 sm:max-h-[calc(100dvh-6rem)]">
+  const panel = (
+    <section
+      className={
+        embedded
+          ? 'flex flex-col'
+          : 'pointer-events-auto flex max-h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55 sm:max-h-[calc(100dvh-6rem)]'
+      }
+    >
         <div className="flex items-start justify-between gap-3 border-b border-white/8 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-300/15 text-amber-300">
@@ -197,7 +202,14 @@ export function AiTutorPanel({ language, structure, open, onClose }) {
             {t.aiTutorDisclaimer}
           </p>
         </div>
-      </section>
+    </section>
+  );
+
+  if (embedded) return panel;
+
+  return (
+    <aside className="pointer-events-none fixed inset-x-3 top-36 z-30 sm:inset-x-auto sm:right-4 sm:top-20 sm:w-[360px]">
+      {panel}
     </aside>
   );
 }

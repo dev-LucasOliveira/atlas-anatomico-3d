@@ -64,6 +64,7 @@ export function QuizPanel({
   onMinimize,
   onExpand,
   onReview,
+  embedded = false,
 }) {
   const t = translations.pt;
   const [confirmClose, setConfirmClose] = useState(false);
@@ -101,12 +102,15 @@ export function QuizPanel({
     );
   }
 
-  return (
-    <div className="pointer-events-none fixed left-3 right-3 top-36 z-20 sm:left-auto sm:right-4 sm:top-20 sm:w-[340px] sm:max-w-[calc(100vw-2rem)]">
-      <section
-        aria-live="polite"
-        className="pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55 sm:max-h-[calc(100dvh-6rem)]"
-      >
+  const panel = (
+    <section
+      aria-live="polite"
+      className={
+        embedded
+          ? 'overflow-x-hidden'
+          : 'pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55 sm:max-h-[calc(100dvh-6rem)]'
+      }
+    >
         <div className="flex items-start justify-between gap-3 border-b border-white/8 px-4 py-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
@@ -478,7 +482,14 @@ export function QuizPanel({
         {status === 'active' && !target && (
           <div className="p-4 text-sm text-zinc-300">{t.quizNoStructures}</div>
         )}
-      </section>
+    </section>
+  );
+
+  if (embedded) return panel;
+
+  return (
+    <div className="pointer-events-none fixed left-3 right-3 top-36 z-20 sm:right-auto sm:left-4 sm:top-20 sm:w-[340px] sm:max-w-[calc(100vw-2rem)]">
+      {panel}
     </div>
   );
 }

@@ -3,9 +3,10 @@ import { AnatomyCanvas } from './components/three/AnatomyCanvas';
 import { AiTutorPanel } from './components/ui/AiTutorPanel';
 import { CameraBar } from './components/ui/CameraBar';
 import { InfoModal } from './components/ui/InfoModal';
-import { LayersPanel } from './components/ui/LayersPanel';
 import { QuizPanel } from './components/ui/QuizPanel';
+import { StudyDock } from './components/ui/StudyDock';
 import { StructureDetailsPanel } from './components/ui/StructureDetailsPanel';
+import { StudyActions } from './components/ui/StudyActions';
 import { TopBar } from './components/ui/TopBar';
 import { getLandmarksForStructure } from './data/boneLandmarks';
 import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGlbSystems';
@@ -106,11 +107,9 @@ export function App() {
   const [activeLandmarkId, setActiveLandmarkId] = useState(null);
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [isolatedId, setIsolatedId] = useState(null);
-  const [layersOpen, setLayersOpen] = useState(
-    () => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
-  );
   const [infoOpen, setInfoOpen] = useState(false);
-  const [aiTutorOpen, setAiTutorOpen] = useState(false);
+  const [studyDockOpen, setStudyDockOpen] = useState(false);
+  const [studyDockTab, setStudyDockTab] = useState('structure');
   const [showFascia, setShowFascia] = useState(false);
   const [glbCatalogMap, setGlbCatalogMap] = useState({});
   const [noticeText, setNoticeText] = useState(null);
@@ -291,6 +290,8 @@ export function App() {
     );
     setActiveSection(SYSTEM_SECTION[structure.system]);
     setSelectedId(structure.id);
+    setStudyDockOpen(true);
+    setStudyDockTab('structure');
     setActiveLandmarkId(null);
     setIsolatedId((prev) => (prev ? structure.id : null));
     const cam = getStructureCamera(structure);
@@ -343,6 +344,10 @@ export function App() {
       }
 
       setSelectedId(id);
+      if (id) {
+        setStudyDockOpen(true);
+        setStudyDockTab('structure');
+      }
       setActiveLandmarkId(null);
       setIsolatedId((prev) => (prev && id ? id : null));
     },
@@ -394,58 +399,6 @@ export function App() {
       target: [lx, ly, lz],
       position: camPos,
     });
-  }, []);
-
-  const handleToggleLayer = useCallback((system) => {
-    const sectionId = SYSTEM_SECTION[system];
-    setActiveSection(sectionId);
-    setLayers((current) =>
-      Object.fromEntries(
-        Object.entries(current).map(([id, state]) => [
-          id,
-          { ...state, visible: id === system },
-        ]),
-      ),
-    );
-    setActivatedSystems(
-      Object.fromEntries(
-        Object.keys(SECTION_PRESETS.bones).map((id) => [id, id === system]),
-      ),
-    );
-    setSelectedId(null);
-    setActiveLandmarkId(null);
-    setIsolatedId(null);
-    setHiddenIds([]);
-    setExplodeMode('none');
-    setExplodeTargetId(null);
-    setExplodeSystem(null);
-  }, []);
-
-  const handleChangeOpacity = useCallback((system, opacity) => {
-    setLayers((prev) => ({
-      ...prev,
-      [system]: { ...prev[system], opacity },
-    }));
-  }, []);
-
-  const handleResetLayers = useCallback(() => {
-    setActiveSection('bones');
-    setLayers(SECTION_PRESETS.bones);
-    setActivatedSystems(
-      Object.fromEntries(
-        Object.keys(SECTION_PRESETS.bones).map((system) => [
-          system,
-          system === 'skeletal',
-        ]),
-      ),
-    );
-    setIsolatedId(null);
-    setSelectedId(null);
-    setActiveLandmarkId(null);
-    setHiddenIds([]);
-    setExplodeMode('none');
-    setExplodeTargetId(null);
-    setExplodeSystem(null);
   }, []);
 
   const handleCameraPreset = useCallback((preset) => {
@@ -554,6 +507,8 @@ export function App() {
       setQuizCorrectCount(0);
       setQuizHasProgress(false);
       setQuizMinimized(false);
+      setStudyDockOpen(true);
+      setStudyDockTab('quiz');
       setQuizHighlightId(config.mode === 'identify' ? queue[0].id : null);
       setQuizHighlightTone(config.mode === 'identify' ? 'target' : null);
       setIsolatedId(config.mode === 'identify' ? queue[0].id : null);
@@ -590,16 +545,28 @@ export function App() {
     setQuizMinimized(false);
   }, [allCatalog, layers, showFascia]);
 
+  const handleOpenStudyDock = useCallback(
+    (tab = 'structure') => {
+      setStudyDockOpen(true);
+      setStudyDockTab(tab);
+    },
+    [],
+  );
+
+  const handleStudyDockTabChange = useCallback(
+    (tab) => {
+      setStudyDockOpen(true);
+      setStudyDockTab(tab);
+    },
+    [],
+  );
+
   const handleToggleQuiz = useCallback(() => {
     if (quizStatus === 'idle') {
       handleOpenQuizConfig();
       return;
     }
-    if (quizStatus === 'config') {
-      setQuizStatus('idle');
-      return;
-    }
-    if (quizStatus === 'finished') {
+    if (quizStatus === 'config' || quizStatus === 'finished') {
       setQuizStatus('idle');
       return;
     }
@@ -608,9 +575,6 @@ export function App() {
       setSelectedId(null);
       setActiveLandmarkId(null);
       setIsolatedId(null);
-      setExplodeMode('none');
-      setExplodeTargetId(null);
-      setExplodeSystem(null);
       return;
     }
     setQuizMinimized((prev) => !prev);
@@ -806,17 +770,11 @@ export function App() {
         catalog={activeCatalog}
         activeSection={activeSection}
         availableGlbs={availableGlbs}
-        layersOpen={layersOpen}
         onSelectSection={handleSelectSection}
         onChangeLanguage={setLanguage}
         onToggleLatinSubtitle={() => setShowLatinSubtitle((prev) => !prev)}
         onSelectStructure={focusOnStructure}
-        onToggleLayers={() => setLayersOpen((prev) => !prev)}
         onOpenInfo={() => setInfoOpen(true)}
-        aiTutorOpen={aiTutorOpen}
-        onOpenAiTutor={() => setAiTutorOpen((prev) => !prev)}
-        quizActive={quizStatus !== 'idle'}
-        onToggleQuiz={handleToggleQuiz}
       />
 
       {noticeText && (
@@ -852,51 +810,6 @@ export function App() {
         onCatalogDiscovered={handleCatalogDiscovered}
       />
 
-      <LayersPanel
-        layers={layers}
-        activatedSystems={activatedSystems}
-        catalog={activeCatalog}
-        availableGlbs={availableGlbs}
-        showFascia={showFascia}
-        open={layersOpen}
-        onClose={() => setLayersOpen(false)}
-        onToggleFascia={() => setShowFascia((prev) => !prev)}
-        onToggleLayer={handleToggleLayer}
-        onChangeOpacity={handleChangeOpacity}
-        onResetLayers={handleResetLayers}
-      />
-
-      <StructureDetailsPanel
-        language={language}
-        showLatinSubtitle={showLatinSubtitle}
-        structure={selectedStructure}
-        catalogById={catalogById}
-        landmarks={activeLandmarks}
-        activeLandmarkId={activeLandmarkId}
-        showLandmarks={showLandmarks}
-        isIsolated={isolatedId !== null && isolatedId === selectedId}
-        blocked={quizStatus === 'active' || quizStatus === 'config'}
-        reviewMode={quizStatus === 'review'}
-        explodeMode={explodeMode}
-        hiddenStructures={hiddenStructures}
-        onToggleIsolate={handleToggleIsolate}
-        onToggleLandmarks={() => setShowLandmarks((prev) => !prev)}
-        onSelectLandmark={handleSelectLandmark}
-        onClearSelection={
-          quizStatus === 'review'
-            ? handleBackToQuizReview
-            : () => handleCanvasSelect(null)
-        }
-        onSelectRelated={focusOnStructure}
-        onHideSelected={handleHideSelected}
-        onRestoreHidden={handleRestoreHidden}
-        onBackToReview={handleBackToQuizReview}
-        onExplodeSelected={handleExplodeSelected}
-        onRestoreExploded={handleRestoreExploded}
-        onFocusExploded={handleFocusExploded}
-        onShowWholeModel={handleShowWholeModel}
-      />
-
       <CameraBar
         hasSelection={selectedStructure !== null}
         currentSystem={currentSystem}
@@ -905,6 +818,70 @@ export function App() {
         onExplodeSystem={handleExplodeSystem}
         onRestoreExploded={handleRestoreExploded}
       />
+
+      <StudyActions
+        studyDockOpen={studyDockOpen}
+        quizActive={quizStatus !== 'idle'}
+        onOpenStudyDock={handleOpenStudyDock}
+        onToggleQuiz={handleToggleQuiz}
+      />
+
+      {studyDockOpen && (
+        <StudyDock
+          activeTab={studyDockTab}
+          onTabChange={handleStudyDockTabChange}
+          onClose={() => setStudyDockOpen(false)}
+          structureContent={
+            selectedStructure ? (
+              <StructureDetailsPanel
+              language={language}
+              showLatinSubtitle={showLatinSubtitle}
+              structure={selectedStructure}
+              catalogById={catalogById}
+              landmarks={activeLandmarks}
+              activeLandmarkId={activeLandmarkId}
+              showLandmarks={showLandmarks}
+              isIsolated={isolatedId !== null && isolatedId === selectedId}
+              blocked={quizStatus === 'active' || quizStatus === 'config'}
+              reviewMode={quizStatus === 'review'}
+              explodeMode={explodeMode}
+              hiddenStructures={hiddenStructures}
+              embedded
+              onToggleIsolate={handleToggleIsolate}
+              onToggleLandmarks={() => setShowLandmarks((prev) => !prev)}
+              onSelectLandmark={handleSelectLandmark}
+              onClearSelection={
+                quizStatus === 'review'
+                  ? handleBackToQuizReview
+                  : () => handleCanvasSelect(null)
+              }
+              onSelectRelated={focusOnStructure}
+              onHideSelected={handleHideSelected}
+              onRestoreHidden={handleRestoreHidden}
+              onBackToReview={handleBackToQuizReview}
+              onExplodeSelected={handleExplodeSelected}
+              onRestoreExploded={handleRestoreExploded}
+              onFocusExploded={handleFocusExploded}
+              onShowWholeModel={handleShowWholeModel}
+              />
+            ) : (
+              <div className="p-4 text-sm text-zinc-300">
+                {translations.pt.studySelectStructureHint}
+              </div>
+            )
+          }
+          tutorContent={
+            <AiTutorPanel
+              key={selectedStructure?.id ?? 'no-selection'}
+              language={language}
+              structure={selectedStructure}
+              open
+              embedded
+              onClose={() => setStudyDockOpen(false)}
+            />
+          }
+        />
+      )}
 
       {quizStatus !== 'idle' && quizStatus !== 'review' && (
         <QuizPanel
@@ -944,14 +921,6 @@ export function App() {
           onReview={handleReviewStructure}
         />
       )}
-
-      <AiTutorPanel
-        key={selectedStructure?.id ?? 'no-selection'}
-        language={language}
-        structure={selectedStructure}
-        open={aiTutorOpen}
-        onClose={() => setAiTutorOpen(false)}
-      />
 
       <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
     </main>
