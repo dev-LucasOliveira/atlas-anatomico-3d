@@ -6,7 +6,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 import { buildAiTutorContext } from '../../utils/aiTutorContext';
 
@@ -16,6 +16,7 @@ export function AiTutorPanel({ language, structure, open, onClose, embedded = fa
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const inputRef = useRef(null);
 
   if (!open) return null;
 
@@ -76,6 +77,12 @@ export function AiTutorPanel({ language, structure, open, onClose, embedded = fa
 
   const handleSuggestion = (suggestion) => {
     setInput(suggestion);
+    inputRef.current?.focus();
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    handleSend();
   };
 
   const panel = (
@@ -176,28 +183,31 @@ export function AiTutorPanel({ language, structure, open, onClose, embedded = fa
         </div>
 
         <div className="border-t border-white/8 p-3">
-          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-950/55 px-3 py-2 focus-within:border-amber-300/40">
-            <input
-              type="text"
-              value={input}
-              disabled={!structure || loading}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') handleSend();
-              }}
-              placeholder={t.aiTutorPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={!structure || loading || input.trim().length === 0}
-              aria-label={t.aiTutorSend}
-              className="rounded-lg bg-amber-300 p-1.5 text-zinc-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Send className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <form onSubmit={handleSubmit}>
+            <label className="mb-1.5 block text-[10px] font-medium text-zinc-400">
+              {t.aiTutorCustomQuestionLabel}
+            </label>
+            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-950/55 px-3 py-2 focus-within:border-amber-300/40">
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                disabled={!structure || loading}
+                onChange={(event) => setInput(event.target.value)}
+                aria-label={t.aiTutorPlaceholder}
+                placeholder={t.aiTutorPlaceholder}
+                className="min-w-0 flex-1 bg-transparent text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!structure || loading || input.trim().length === 0}
+                aria-label={t.aiTutorSend}
+                className="rounded-lg bg-amber-300 p-1.5 text-zinc-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </form>
           <p className="mt-2 text-[9px] leading-relaxed text-zinc-600">
             {t.aiTutorDisclaimer}
           </p>

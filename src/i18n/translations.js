@@ -127,6 +127,7 @@ export const translations = {
       'Explique de forma simples.',
     ],
     aiTutorPlaceholder: 'Pergunte sobre esta estrutura...',
+    aiTutorCustomQuestionLabel: 'Ou escreva sua pergunta',
     aiTutorSend: 'Enviar pergunta',
     aiTutorLoading: 'Gerando resposta...',
     aiTutorRequestError: 'Não foi possível enviar a pergunta.',
