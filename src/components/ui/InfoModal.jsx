@@ -1,9 +1,9 @@
 import { Monitor, Smartphone, X } from 'lucide-react';
 import { translations } from '../../i18n/translations';
 
-export function InfoModal({ open, language, onClose }) {
+export function InfoModal({ open, onClose }) {
   if (!open) return null;
-  const t = translations[language];
+  const t = translations.pt;
 
   return (
     <div

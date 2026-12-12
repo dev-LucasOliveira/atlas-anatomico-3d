@@ -1,5 +1,5 @@
 import { Html, useGLTF } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { isFasciaOrBursa, resolveDynamicAnatomyEntry } from '../../utils/zAnatomyCatalog';
@@ -22,9 +22,11 @@ function getOriginalNodeName(node) {
 
 function resolvePartId(object, sceneRoot) {
   if (!object) return null;
+  if (object.userData?.partId) return object.userData.partId;
 
   const parent = object.parent;
   if (parent && parent !== sceneRoot && parent.type === 'Group') {
+    if (parent.userData?.partId) return parent.userData.partId;
     const parentName = getOriginalNodeName(parent);
     if (parentName && !/\.[jtg]$/.test(parentName)) {
       return parentName;
@@ -141,10 +143,17 @@ function getPooledMaterial(pool, srcMat, system, partName, isMirrored) {
   return mat;
 }
 
-function createHighlightedClone(baseMat) {
+function createHighlightedClone(baseMat, tone = 'selected') {
+  const emissiveColors = {
+    selected: '#d97706',
+    target: '#d97706',
+    correct: '#16a34a',
+    wrong: '#dc2626',
+  };
+  const emissiveIntensity = tone === 'target' ? 0.85 : 0.55;
   const highlighted = baseMat.clone();
-  highlighted.emissive.set('#d97706');
-  highlighted.emissiveIntensity = 0.55;
+  highlighted.emissive.set(emissiveColors[tone] ?? emissiveColors.selected);
+  highlighted.emissiveIntensity = emissiveIntensity;
   highlighted.transparent = false;
   highlighted.opacity = 1;
   highlighted.depthWrite = true;
@@ -158,19 +167,33 @@ function GlbScene({
   showFascia,
   selectedId,
   isolatedId,
+  quizHighlightId,
+  quizHighlightTone,
+  hiddenIds,
+  explodeMode,
+  explodeTargetId,
   onSelect,
   onCatalogDiscovered,
 }) {
   const gltf = useGLTF(url, '/draco/');
   const invalidate = useThree((state) => state.invalidate);
+  const animationActiveRef = useRef(false);
 
-  const { clonedScene, discoveredStructures, meshesByPartId, materialPool } = useMemo(() => {
+  const {
+    clonedScene,
+    discoveredStructures,
+    meshesByPartId,
+    partWrappersMap,
+    partExplodeData,
+    materialPool,
+  } = useMemo(() => {
     const clone = gltf.scene.clone(true);
     clone.updateMatrixWorld(true);
 
     const pool = new Map();
     const structuresMap = new Map();
     const partMeshesMap = new Map();
+    const explodeData = new Map();
     const box = new THREE.Box3();
     const center = new THREE.Vector3();
     const size = new THREE.Vector3();
@@ -229,10 +252,66 @@ function GlbScene({
       }
     });
 
+    const systemCenter = new THREE.Vector3();
+    const targetCount = structuresMap.size;
+    for (const entry of structuresMap.values()) {
+      systemCenter.add(new THREE.Vector3(...entry.focusTarget));
+    }
+    if (targetCount > 0) systemCenter.multiplyScalar(1 / targetCount);
+
+    const wrappersMap = new Map();
+    for (const [partId, meshes] of partMeshesMap.entries()) {
+      const wrapper = new THREE.Group();
+      wrapper.name = `explode:${partId}`;
+      wrapper.userData.partId = partId;
+      clone.add(wrapper);
+      for (const mesh of meshes) {
+        wrapper.attach(mesh);
+      }
+      wrappersMap.set(partId, wrapper);
+
+      const entry = structuresMap.get(partId);
+      const focus = entry?.focusTarget ? new THREE.Vector3(...entry.focusTarget) : new THREE.Vector3();
+      const direction = focus.clone().sub(systemCenter);
+      if (direction.lengthSq() < 0.0001) {
+        const hash = hashString(partId);
+        direction.set(
+          hash % 2 === 0 ? 1 : -1,
+          ((hash >> 1) % 2 === 0 ? 0.35 : -0.35),
+          ((hash >> 2) % 2 === 0 ? 0.25 : -0.25),
+        );
+      }
+      direction.normalize();
+
+      const bounds = entry?.bounds;
+      const maxDim = bounds
+        ? Math.max(
+            bounds.max[0] - bounds.min[0],
+            bounds.max[1] - bounds.min[1],
+            bounds.max[2] - bounds.min[2],
+            0.02,
+          )
+        : 0.2;
+      explodeData.set(partId, {
+        direction,
+        distance: THREE.MathUtils.clamp(maxDim * 1.45, 0.16, 0.72),
+      });
+      if (entry) {
+        entry.explodeOffset = direction
+          .clone()
+          .multiplyScalar(THREE.MathUtils.clamp(maxDim * 1.45, 0.16, 0.72))
+          .toArray();
+      }
+    }
+
+    clone.updateMatrixWorld(true);
+
     return {
       clonedScene: clone,
       discoveredStructures: Array.from(structuresMap.values()),
       meshesByPartId: partMeshesMap,
+      partWrappersMap: wrappersMap,
+      partExplodeData: explodeData,
       materialPool: pool,
     };
   }, [gltf.scene, system]);
@@ -240,6 +319,58 @@ function GlbScene({
   useEffect(() => {
     onCatalogDiscovered?.(system, discoveredStructures);
   }, [discoveredStructures, onCatalogDiscovered, system]);
+
+  useEffect(() => {
+    if (explodeMode === 'none') {
+      for (const wrapper of partWrappersMap.values()) {
+        wrapper.position.set(0, 0, 0);
+      }
+      animationActiveRef.current = false;
+      invalidate();
+      return;
+    }
+
+    for (const [partId, wrapper] of partWrappersMap.entries()) {
+      const shouldExplode =
+        explodeMode === 'all' ||
+        (explodeMode === 'selected' && partId === explodeTargetId);
+      const data = partExplodeData.get(partId);
+      const target = shouldExplode
+        ? data.direction.clone().multiplyScalar(data.distance)
+        : new THREE.Vector3();
+      wrapper.userData.explodeTarget = target;
+    }
+    animationActiveRef.current = true;
+    invalidate();
+  }, [
+    explodeMode,
+    explodeTargetId,
+    invalidate,
+    partExplodeData,
+    partWrappersMap,
+  ]);
+
+  useFrame((_, delta) => {
+    if (!animationActiveRef.current) return;
+
+    let stillMoving = false;
+    const easing = 1 - Math.exp(-delta * 2.25);
+    for (const wrapper of partWrappersMap.values()) {
+      const target = wrapper.userData.explodeTarget ?? new THREE.Vector3();
+      if (wrapper.position.distanceToSquared(target) > 0.00001) {
+        wrapper.position.lerp(target, easing);
+        stillMoving = true;
+      } else {
+        wrapper.position.copy(target);
+      }
+    }
+
+    if (!stillMoving) {
+      animationActiveRef.current = false;
+    } else {
+      invalidate();
+    }
+  });
 
   // Atualiza opacidade/isolamento direto nos poucos materiais compartilhados do pool
   useEffect(() => {
@@ -262,15 +393,27 @@ function GlbScene({
         (system === 'muscular' || system === 'organs' || system === 'nervous') &&
         !showFascia &&
         isFasciaOrBursa(partId);
+      const hiddenByUser = hiddenIds.includes(partId);
       for (const mesh of meshes) {
-        mesh.visible = !hiddenFascia;
-        mesh.layers.set(hiddenFascia ? 1 : 0);
-        mesh.raycast = hiddenFascia ? NOOP_RAYCAST : DEFAULT_RAYCAST;
+        const isHidden = hiddenFascia || hiddenByUser;
+        mesh.visible = !isHidden;
+        mesh.layers.set(isHidden ? 1 : 0);
+        mesh.raycast = isHidden ? NOOP_RAYCAST : DEFAULT_RAYCAST;
       }
     }
 
     invalidate();
-  }, [invalidate, isolatedId, layer.opacity, layer.visible, materialPool, meshesByPartId, showFascia, system]);
+  }, [
+    hiddenIds,
+    invalidate,
+    isolatedId,
+    layer.opacity,
+    layer.visible,
+    materialPool,
+    meshesByPartId,
+    showFascia,
+    system,
+  ]);
 
   // Destaca apenas a única estrutura selecionada com um clone temporário de material
   const prevSelectedMeshesRef = useRef([]);
@@ -293,15 +436,17 @@ function GlbScene({
 
     restorePrevious();
 
-    if (selectedId) {
-      const selectedMeshes = meshesByPartId.get(selectedId);
+    const highlightId = quizHighlightId ?? selectedId;
+    const highlightTone = quizHighlightId ? quizHighlightTone : 'selected';
+    if (highlightId) {
+      const selectedMeshes = meshesByPartId.get(highlightId);
       if (selectedMeshes) {
         for (const mesh of selectedMeshes) {
           const base = mesh.userData.pooledMaterial;
           if (!base) continue;
           mesh.material = Array.isArray(base)
-            ? base.map((m) => createHighlightedClone(m))
-            : createHighlightedClone(base);
+            ? base.map((m) => createHighlightedClone(m, highlightTone))
+            : createHighlightedClone(base, highlightTone);
           prevSelectedMeshesRef.current.push(mesh);
         }
       }
@@ -309,7 +454,14 @@ function GlbScene({
 
     invalidate();
     return restorePrevious;
-  }, [invalidate, isolatedId, meshesByPartId, selectedId]);
+  }, [
+    invalidate,
+    isolatedId,
+    meshesByPartId,
+    quizHighlightId,
+    quizHighlightTone,
+    selectedId,
+  ]);
 
   if (!layer.visible) return null;
 

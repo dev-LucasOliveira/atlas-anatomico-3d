@@ -1,4 +1,4 @@
-import { Eye, EyeOff, RotateCcw, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { translations } from '../../i18n/translations';
 
@@ -11,7 +11,6 @@ const SYSTEM_META = [
 ];
 
 export function LayersPanel({
-  language,
   layers,
   activatedSystems,
   catalog,
@@ -24,7 +23,7 @@ export function LayersPanel({
   onChangeOpacity,
   onResetLayers,
 }) {
-  const t = translations[language];
+  const t = translations.pt;
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   const countBySystem = SYSTEM_META.reduce((acc, item) => {
@@ -84,41 +83,24 @@ export function LayersPanel({
                       : 'border-white/5 bg-zinc-950/35 opacity-70 hover:opacity-95'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    disabled={isMissingGlb}
-                    onClick={() => onToggleLayer(id)}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-not-allowed"
-                  >
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${badgeColor}`} />
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-zinc-100">{t.systems[id]}</p>
-                      <p className="text-[10px] text-zinc-400">
-                        {isMissingGlb
-                          ? `Exportar ${fileName}`
-                          : hasGlb && !activatedSystems?.[id]
-                            ? t.clickToLoadLabel
-                            : t.itemsCountLabel(countBySystem[id])}
-                      </p>
-                    </div>
-                  </button>
-
-                  {!isMissingGlb && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleLayer(id)}
-                      aria-label={t.systems[id]}
-                      className={`rounded-lg p-1.5 transition ${
-                        state.visible
-                          ? 'bg-white/12 text-white hover:bg-white/20'
-                          : 'text-zinc-500 hover:bg-white/8 hover:text-zinc-300'
-                      }`}
-                    >
-                      {state.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  disabled={isMissingGlb}
+                  onClick={() => onToggleLayer(id)}
+                  className="flex w-full min-w-0 items-center gap-2.5 text-left disabled:cursor-not-allowed"
+                >
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${badgeColor}`} />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-zinc-100">{t.systems[id]}</p>
+                    <p className="text-[10px] text-zinc-400">
+                      {isMissingGlb
+                        ? `Exportar ${fileName}`
+                        : hasGlb && !activatedSystems?.[id]
+                          ? t.clickToLoadLabel
+                          : t.itemsCountLabel(countBySystem[id])}
+                    </p>
+                  </div>
+                </button>
 
                 {!isMissingGlb && state.visible && (
                   <div className="mt-2.5 flex flex-col gap-2">

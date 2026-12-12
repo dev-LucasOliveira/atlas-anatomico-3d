@@ -23,3 +23,22 @@ export function getStructureCamera(structure) {
     position: [tx + ox, ty + oy, tz + oz],
   };
 }
+
+export function getExplodedStructureCamera(structure) {
+  const [tx, ty, tz] = structure.focusTarget;
+  const [ox, oy, oz] = structure.explodeOffset ?? [0, 0, 0];
+  const explodedStructure = {
+    ...structure,
+    focusTarget: [tx + ox, ty + oy, tz + oz],
+  };
+  return getStructureCamera(explodedStructure);
+}
+
+export function getQuizHintCamera(structure) {
+  const [tx, ty, tz] = structure.focusTarget;
+  const [ox, oy, oz] = structure.cameraOffset ?? [0.35, 0.12, 0.65];
+  return {
+    target: [tx, ty, tz],
+    position: [tx + (ox * 1.45), ty + (oy * 1.45), tz + (oz * 1.45)],
+  };
+}

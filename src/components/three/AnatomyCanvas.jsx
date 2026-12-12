@@ -137,6 +137,12 @@ export function AnatomyCanvas({
   availableGlbs,
   catalogById,
   cameraCommand,
+  quizHighlightId,
+  quizHighlightTone,
+  hiddenIds,
+  explodeMode,
+  explodeTargetId,
+  explodeSystem,
   onSelect,
   onSelectLandmark,
   onCatalogDiscovered,
@@ -195,6 +201,11 @@ export function AnatomyCanvas({
               showFascia={showFascia}
               selectedId={selectedId}
               isolatedId={isolatedId}
+              quizHighlightId={quizHighlightId}
+              quizHighlightTone={quizHighlightTone}
+              hiddenIds={hiddenIds}
+              explodeMode={explodeSystem === system ? explodeMode : 'none'}
+              explodeTargetId={explodeSystem === system ? explodeTargetId : null}
               onSelect={(id) => onSelect(id)}
               onCatalogDiscovered={onCatalogDiscovered}
             />

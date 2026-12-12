@@ -1,4 +1,4 @@
-import { Globe, Info, Layers, Search, X } from 'lucide-react';
+import { Globe, Info, Layers, Search, Target, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -38,8 +38,10 @@ export function TopBar({
   onSelectStructure,
   onToggleLayers,
   onOpenInfo,
+  quizActive,
+  onToggleQuiz,
 }) {
-  const t = translations[language];
+  const t = translations.pt;
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const inputRef = useRef(null);
@@ -67,7 +69,7 @@ export function TopBar({
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2.5 p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="relative flex flex-wrap items-center justify-between gap-2">
         {/* Esquerda: botão limpo de Camadas (sem card pesado de logo/contador) */}
         <button
           type="button"
@@ -84,7 +86,7 @@ export function TopBar({
         </button>
 
         {/* Centro: barra de busca limpa */}
-        <div className="pointer-events-auto relative order-3 w-full sm:order-2 sm:max-w-sm sm:flex-1 md:max-w-md">
+        <div className="pointer-events-auto relative order-3 w-full sm:absolute sm:left-1/2 sm:order-2 sm:w-[min(28rem,calc(100%-19rem))] sm:-translate-x-1/2">
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/94 px-4 py-2 shadow-lg transition focus-within:border-white/25 focus-within:bg-zinc-900">
             <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             <input
@@ -193,8 +195,8 @@ export function TopBar({
         </div>
       </div>
 
-      {/* 4 Seções Limpas: Ossos | Músculos | Vasos | Órgãos */}
-      <div className="flex justify-center">
+      {/* Seções e modo quiz */}
+      <div className="flex justify-center gap-2">
         <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-lg">
           {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
             const isSelected = activeSection === id;
@@ -222,6 +224,19 @@ export function TopBar({
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={onToggleQuiz}
+          aria-label={t.quizButton}
+          className={`pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-lg transition ${
+            quizActive
+              ? 'border-amber-300/60 bg-amber-300 text-zinc-950'
+              : 'border-white/10 bg-zinc-900/94 text-zinc-200 hover:border-amber-300/40 hover:text-amber-200'
+          }`}
+        >
+          <Target className="h-3.5 w-3.5" />
+          <span>{t.quizButton}</span>
+        </button>
       </div>
     </header>
   );

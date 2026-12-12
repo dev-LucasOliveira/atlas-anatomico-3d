@@ -1,0 +1,484 @@
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  Lightbulb,
+  Minus,
+  RotateCcw,
+  SkipForward,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { translations } from '../../i18n/translations';
+
+const QUIZ_SYSTEMS = ['skeletal', 'muscular', 'vascular', 'nervous', 'organs'];
+const QUIZ_REGIONS = ['head', 'trunk', 'upper_limb', 'lower_limb'];
+const QUESTION_COUNTS = [5, 10, 20];
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function maskTargetName(text, target) {
+  let masked = text ?? '';
+  const names = [target.names.pt, target.names.en, target.names.la].filter(Boolean);
+  for (const name of names) {
+    masked = masked.replace(new RegExp(escapeRegex(name), 'gi'), '***');
+  }
+  return masked;
+}
+
+export function QuizPanel({
+  language,
+  status,
+  minimized,
+  config,
+  availableCounts,
+  regionCounts,
+  availableCount,
+  target,
+  score,
+  round,
+  total,
+  feedback,
+  wrongStructure,
+  hintStep,
+  questionPoints,
+  answered,
+  choices,
+  correctCount,
+  reviewItems,
+  hasProgress,
+  onSetSystem,
+  onSetRegion,
+  onSetQuestionCount,
+  onSetMode,
+  onStart,
+  onHint,
+  onChoice,
+  onSkip,
+  onNext,
+  onRestart,
+  onClose,
+  onMinimize,
+  onExpand,
+  onReview,
+}) {
+  const t = translations.pt;
+  const [confirmClose, setConfirmClose] = useState(false);
+  const targetName = target?.names[language];
+  const identifyAvailable = availableCount >= 4;
+  const proseLang = 'pt';
+  const hintDescription = target
+    ? maskTargetName(target.summary[proseLang], target)
+    : '';
+
+  const handleCloseRequest = () => {
+    if (hasProgress && status !== 'config') {
+      setConfirmClose(true);
+    } else {
+      onClose();
+    }
+  };
+
+  if (minimized && status === 'active') {
+    const pillTarget = config.mode === 'identify' ? t.quizIdentifyPill : targetName;
+    return (
+      <div className="pointer-events-none fixed right-3 top-36 z-20 sm:right-4 sm:top-20">
+        <button
+          type="button"
+          onClick={onExpand}
+          className="pointer-events-auto flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-white/10 bg-zinc-900/96 px-3 py-2 text-xs text-zinc-100 shadow-2xl shadow-black/55 transition hover:border-amber-300/40"
+        >
+          <span className="font-semibold text-amber-300">{t.quizTitle}</span>
+          <span className="truncate">
+            {t.quizPillText(round, total, pillTarget, score)}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 rotate-180 text-zinc-400" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pointer-events-none fixed left-3 right-3 top-36 z-20 sm:left-auto sm:right-4 sm:top-20 sm:w-[340px] sm:max-w-[calc(100vw-2rem)]">
+      <section
+        aria-live="polite"
+        className="pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-x-hidden overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55 sm:max-h-[calc(100dvh-6rem)]"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-white/8 px-4 py-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
+              {t.quizTitle}
+            </p>
+            {status === 'active' && (
+              <p className="mt-1 text-xs text-zinc-400">
+                {t.quizRoundLabel(round, total)}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {status !== 'config' && (
+              <span className="flex items-center gap-1 rounded-full bg-white/8 px-2.5 py-1 text-xs font-semibold text-zinc-100">
+                <Trophy className="h-3.5 w-3.5 text-amber-300" />
+                {t.quizPoints(score)}
+              </span>
+            )}
+            {status === 'active' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmClose(false);
+                  onMinimize();
+                }}
+                aria-label={t.quizMinimize}
+                title={t.quizMinimize}
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/8 hover:text-white"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleCloseRequest}
+              aria-label={t.quizClose}
+              title={t.quizClose}
+              className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/8 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {confirmClose && (
+          <div className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-3 py-2">
+            <p className="text-xs text-amber-100">{t.quizCloseConfirm}</p>
+            <div className="flex shrink-0 gap-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg bg-amber-300 px-2 py-1 text-[11px] font-semibold text-zinc-950"
+              >
+                {t.quizCloseYes}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClose(false)}
+                className="rounded-lg border border-white/10 px-2 py-1 text-[11px] text-zinc-300"
+              >
+                {t.quizCloseCancel}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {status === 'config' && (
+          <div className="p-4">
+            <h2 className="text-base font-semibold text-white">{t.quizConfigTitle}</h2>
+
+            <div className="mt-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                {t.quizConfigSystems}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {QUIZ_SYSTEMS.map((system) => {
+                  const enabled = config.system === system;
+                  const count = availableCounts[system] ?? 0;
+                  return (
+                    <button
+                      key={system}
+                      type="button"
+                      onClick={() => onSetSystem(system)}
+                      disabled={count === 0}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                        enabled
+                          ? 'border-amber-300/40 bg-amber-300/12 text-amber-100'
+                          : 'border-white/8 bg-white/[0.03] text-zinc-300 hover:border-white/20'
+                      }`}
+                    >
+                      <span className="block font-medium">{t.systems[system]}</span>
+                      <span className="text-[10px] text-zinc-500">
+                        {t.quizStructuresCount(count)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                {t.quizConfigRegion}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSetRegion(null)}
+                  className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                    config.region === null
+                      ? 'border-amber-300/40 bg-amber-300/12 text-amber-100'
+                      : 'border-white/8 bg-white/[0.03] text-zinc-300 hover:border-white/20'
+                  }`}
+                >
+                  <span className="block font-medium">{t.quizAllRegions}</span>
+                  <span className="text-[10px] text-zinc-500">
+                    {t.quizStructuresCount(availableCounts[config.system] ?? 0)}
+                  </span>
+                </button>
+                {QUIZ_REGIONS.map((region) => {
+                  const count = regionCounts[region] ?? 0;
+                  return (
+                    <button
+                      key={region}
+                      type="button"
+                      onClick={() => onSetRegion(region)}
+                      disabled={count === 0}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                        config.region === region
+                          ? 'border-amber-300/40 bg-amber-300/12 text-amber-100'
+                          : 'border-white/8 bg-white/[0.03] text-zinc-300 hover:border-white/20'
+                      }`}
+                    >
+                      <span className="block font-medium">{t.regions[region]}</span>
+                      <span className="text-[10px] text-zinc-500">
+                        {t.quizStructuresCount(count)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                {t.quizConfigQuestionCount}
+              </p>
+              <div className="mt-2 flex gap-2">
+                {QUESTION_COUNTS.map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => onSetQuestionCount(count)}
+                    className={`flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      config.questionCount === count
+                        ? 'border-white bg-white text-zinc-950'
+                        : 'border-white/10 text-zinc-300 hover:border-white/25'
+                    }`}
+                  >
+                    {count}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                {t.quizConfigMode}
+              </p>
+              <div className="mt-2 grid gap-2">
+                {['find', 'identify'].map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => onSetMode(mode)}
+                    disabled={mode === 'identify' && !identifyAvailable}
+                    className={`rounded-xl border px-3 py-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      config.mode === mode
+                        ? 'border-amber-300/45 bg-amber-300/12 text-amber-100'
+                        : 'border-white/8 bg-white/[0.03] text-zinc-300 hover:border-white/20'
+                    }`}
+                  >
+                    {mode === 'find' ? t.quizModeFind : t.quizModeIdentify}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onStart}
+              disabled={availableCount === 0}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ArrowRight className="h-4 w-4" />
+              {t.quizStart}
+            </button>
+            {availableCount === 0 && (
+              <p className="mt-2 text-center text-[11px] text-rose-300">
+                {t.quizNoAvailable}
+              </p>
+            )}
+          </div>
+        )}
+
+        {status === 'active' && target && (
+          <div className="p-4">
+            {config.mode === 'find' ? (
+              <>
+                <p className="text-xs text-zinc-400">{t.quizFind}</p>
+                <h2 className="mt-1 text-xl font-semibold text-white">{targetName}</h2>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-zinc-400">{t.quizIdentify}</p>
+                <div className="mt-2 grid gap-2">
+                  {choices.map((choice) => (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      onClick={() => onChoice(choice.id)}
+                      disabled={answered}
+                      className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs font-medium text-zinc-200 transition hover:border-amber-300/40 hover:bg-amber-300/8 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {choice.names[language]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {feedback && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2 text-sm ${
+                  feedback === 'correct'
+                    ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200'
+                    : 'border-rose-400/25 bg-rose-400/10 text-rose-200'
+                }`}
+              >
+                {feedback === 'correct'
+                  ? t.quizCorrect
+                  : t.quizWrongClicked(wrongStructure?.names[language] ?? '')}
+              </div>
+            )}
+
+            {hintStep >= 1 && (
+              <div className="mt-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                  {t.quizHintRegion(t.regions[target.region])}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                  {hintDescription}
+                </p>
+              </div>
+            )}
+
+            {hintStep >= 2 && (
+              <p className="mt-2 rounded-xl bg-white/5 px-3 py-2 text-xs text-zinc-300">
+                {t.quizHintCamera}
+              </p>
+            )}
+
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => onHint(1)}
+                  disabled={hintStep >= 1 || answered}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-2.5 py-2 text-[11px] text-zinc-300 transition hover:border-white/20 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
+                  {t.quizHint1}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onHint(2)}
+                  disabled={hintStep < 1 || hintStep >= 2 || answered}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-2.5 py-2 text-[11px] text-zinc-300 transition hover:border-white/20 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Lightbulb className="h-3.5 w-3.5 text-amber-300" />
+                  {t.quizHint2}
+                </button>
+              </div>
+              <span className="text-[10px] text-zinc-500">
+                {t.quizQuestionPoints(questionPoints)}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={onSkip}
+                disabled={answered}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-zinc-300 transition hover:border-white/20 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <SkipForward className="h-4 w-4" />
+                {t.quizSkip}
+              </button>
+              {answered && (
+                <button
+                  type="button"
+                  onClick={onNext}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-zinc-200"
+                >
+                  {t.quizNext}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {status === 'finished' && (
+          <div className="p-4">
+            <div className="text-center">
+              <Trophy className="mx-auto h-8 w-8 text-amber-300" />
+              <h2 className="mt-2 text-base font-semibold text-white">
+                {t.quizFinishedTitle}
+              </h2>
+              <p className="mt-1 text-sm text-zinc-300">
+                {t.quizFinishedText(score)}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                {t.quizAccuracy(total ? Math.round((correctCount / total) * 100) : 0)}
+              </p>
+            </div>
+
+            {reviewItems.length > 0 && (
+              <div className="mt-4">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  {t.quizReviewTitle}
+                </p>
+                <div className="mt-2 grid gap-2">
+                  {reviewItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onReview(item.structure)}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 text-left transition hover:border-white/20 hover:bg-white/[0.06]"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-xs font-medium text-zinc-100">
+                          {item.structure.names[language]}
+                        </span>
+                        <span className="text-[10px] text-zinc-500">
+                          {item.status === 'skipped'
+                            ? t.quizReviewSkipped
+                            : t.quizReviewWrong}
+                        </span>
+                      </span>
+                      <BookOpen className="h-4 w-4 shrink-0 text-amber-300" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={onRestart}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-200"
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t.quizRestart}
+            </button>
+          </div>
+        )}
+
+        {status === 'active' && !target && (
+          <div className="p-4 text-sm text-zinc-300">{t.quizNoStructures}</div>
+        )}
+      </section>
+    </div>
+  );
+}

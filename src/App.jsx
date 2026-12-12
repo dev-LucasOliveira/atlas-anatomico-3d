@@ -3,12 +3,18 @@ import { AnatomyCanvas } from './components/three/AnatomyCanvas';
 import { CameraBar } from './components/ui/CameraBar';
 import { InfoModal } from './components/ui/InfoModal';
 import { LayersPanel } from './components/ui/LayersPanel';
+import { QuizPanel } from './components/ui/QuizPanel';
 import { StructureDetailsPanel } from './components/ui/StructureDetailsPanel';
 import { TopBar } from './components/ui/TopBar';
 import { getLandmarksForStructure } from './data/boneLandmarks';
 import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGlbSystems';
 import { translations } from './i18n/translations';
-import { getPresetCamera, getStructureCamera } from './utils/camera';
+import {
+  getExplodedStructureCamera,
+  getPresetCamera,
+  getQuizHintCamera,
+  getStructureCamera,
+} from './utils/camera';
 import { isFasciaOrBursa } from './utils/zAnatomyCatalog';
 
 const SECTION_PRESETS = {
@@ -57,6 +63,32 @@ const SECTION_REQUIRED_SYSTEM = {
   organs: 'organs',
 };
 
+const SYSTEM_SECTION = {
+  skeletal: 'bones',
+  muscular: 'muscles',
+  vascular: 'vessels',
+  nervous: 'nervous',
+  organs: 'organs',
+};
+
+const QUIZ_SYSTEMS = ['skeletal', 'muscular', 'vascular', 'nervous', 'organs'];
+const QUIZ_REGIONS = ['head', 'trunk', 'upper_limb', 'lower_limb'];
+
+function shuffleItems(items) {
+  return [...items].sort(() => Math.random() - 0.5);
+}
+
+function buildQuizChoices(target, catalog) {
+  if (!target) return [];
+
+  const candidates = shuffleItems(catalog.filter((item) => item.id !== target.id));
+  const distractors = candidates
+    .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index)
+    .slice(0, 3);
+
+  return shuffleItems([target, ...distractors]);
+}
+
 export function App() {
   const [language, setLanguage] = useState('pt');
   const [showLatinSubtitle, setShowLatinSubtitle] = useState(true);
@@ -80,6 +112,32 @@ export function App() {
   const [showFascia, setShowFascia] = useState(false);
   const [glbCatalogMap, setGlbCatalogMap] = useState({});
   const [noticeText, setNoticeText] = useState(null);
+  const [quizStatus, setQuizStatus] = useState('idle');
+  const [quizMinimized, setQuizMinimized] = useState(false);
+  const [quizConfig, setQuizConfig] = useState({
+    system: 'skeletal',
+    region: null,
+    questionCount: 10,
+    mode: 'identify',
+  });
+  const [quizQueue, setQuizQueue] = useState([]);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizFeedback, setQuizFeedback] = useState(null);
+  const [quizHintStep, setQuizHintStep] = useState(0);
+  const [quizQuestionPoints, setQuizQuestionPoints] = useState(100);
+  const [quizAnswered, setQuizAnswered] = useState(false);
+  const [quizWrongId, setQuizWrongId] = useState(null);
+  const [quizChoices, setQuizChoices] = useState([]);
+  const [quizReview, setQuizReview] = useState([]);
+  const [quizCorrectCount, setQuizCorrectCount] = useState(0);
+  const [quizHasProgress, setQuizHasProgress] = useState(false);
+  const [quizHighlightId, setQuizHighlightId] = useState(null);
+  const [quizHighlightTone, setQuizHighlightTone] = useState(null);
+  const [hiddenIds, setHiddenIds] = useState([]);
+  const [explodeMode, setExplodeMode] = useState('none');
+  const [explodeTargetId, setExplodeTargetId] = useState(null);
+  const [explodeSystem, setExplodeSystem] = useState(null);
 
   const cameraSeq = useRef(0);
   const [cameraCommand, setCameraCommand] = useState(null);
@@ -88,8 +146,8 @@ export function App() {
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   useEffect(() => {
-    document.documentElement.lang = language === 'pt' ? 'pt-BR' : language;
-  }, [language]);
+    document.documentElement.lang = 'pt-BR';
+  }, []);
 
   useEffect(() => {
     if (!noticeText) return;
@@ -97,31 +155,76 @@ export function App() {
     return () => clearTimeout(timer);
   }, [noticeText]);
 
-  const activateSystemsFromLayers = useCallback((nextLayers) => {
-    setActivatedSystems((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const sys of Object.keys(nextLayers)) {
-        if (nextLayers[sys].visible && !next[sys]) {
-          next[sys] = true;
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, []);
-
   const handleCatalogDiscovered = useCallback((system, structures) => {
     setGlbCatalogMap((prev) => ({ ...prev, [system]: structures }));
   }, []);
 
-  const { activeCatalog, catalogById } = useMemo(() => {
+  const { allCatalog, allCatalogById } = useMemo(() => {
     const merged = Object.values(glbCatalogMap).flat();
-    const byId = Object.fromEntries(merged.map((item) => [item.id, item]));
-    return { activeCatalog: merged, catalogById: byId };
+    return {
+      allCatalog: merged,
+      allCatalogById: Object.fromEntries(merged.map((item) => [item.id, item])),
+    };
   }, [glbCatalogMap]);
 
+  const currentSystem =
+    (activeSection ? SECTION_REQUIRED_SYSTEM[activeSection] : null) ??
+    (selectedId ? allCatalogById[selectedId]?.system : null) ??
+    QUIZ_SYSTEMS.find((system) => layers[system]?.visible) ??
+    null;
+  const activeCatalog = useMemo(
+    () => (currentSystem ? (glbCatalogMap[currentSystem] ?? []) : []),
+    [currentSystem, glbCatalogMap],
+  );
+  const catalogById = useMemo(
+    () => Object.fromEntries(activeCatalog.map((item) => [item.id, item])),
+    [activeCatalog],
+  );
   const selectedStructure = selectedId ? (catalogById[selectedId] ?? null) : null;
+  const quizTarget = quizQueue[quizIndex] ?? null;
+  const quizWrongStructure = quizWrongId ? (catalogById[quizWrongId] ?? null) : null;
+  const quizReviewItems = useMemo(
+    () =>
+      quizReview
+        .map((item) => ({ ...item, structure: catalogById[item.id] }))
+        .filter((item) => item.structure),
+    [catalogById, quizReview],
+  );
+  const hiddenStructures = useMemo(
+    () =>
+      hiddenIds
+        .map((id) => catalogById[id])
+        .filter(Boolean),
+    [catalogById, hiddenIds],
+  );
+  const quizAvailableCounts = useMemo(() => {
+    const counts = Object.fromEntries(QUIZ_SYSTEMS.map((system) => [system, 0]));
+    for (const item of allCatalog) {
+      if (showFascia || !isFasciaOrBursa(item.id)) {
+        counts[item.system] += 1;
+      }
+    }
+    return counts;
+  }, [allCatalog, showFascia]);
+  const quizRegionCounts = useMemo(() => {
+    const counts = Object.fromEntries(QUIZ_REGIONS.map((region) => [region, 0]));
+    for (const item of allCatalog) {
+      if (
+        item.system === quizConfig.system &&
+        counts[item.region] !== undefined &&
+        (showFascia || !isFasciaOrBursa(item.id))
+      ) {
+        counts[item.region] += 1;
+      }
+    }
+    return counts;
+  }, [allCatalog, quizConfig.system, showFascia]);
+  const quizAvailableCount = allCatalog.filter(
+    (item) =>
+      item.system === quizConfig.system &&
+      (!quizConfig.region || item.region === quizConfig.region) &&
+      (showFascia || !isFasciaOrBursa(item.id)),
+  ).length;
   const activeLandmarks = useMemo(
     () => getLandmarksForStructure(selectedStructure),
     [selectedStructure],
@@ -132,25 +235,41 @@ export function App() {
       const nextLayers = SECTION_PRESETS[sectionId];
       setActiveSection(sectionId);
       setLayers(nextLayers);
-      activateSystemsFromLayers(nextLayers);
+      setActivatedSystems(
+        Object.fromEntries(
+          Object.keys(SECTION_PRESETS.bones).map((system) => [
+            system,
+            system === SECTION_REQUIRED_SYSTEM[sectionId],
+          ]),
+        ),
+      );
       setSelectedId(null);
       setActiveLandmarkId(null);
       setIsolatedId(null);
+      setHiddenIds([]);
+      setExplodeMode('none');
+      setExplodeTargetId(null);
+      setExplodeSystem(null);
 
       const requiredSys = SECTION_REQUIRED_SYSTEM[sectionId];
       if (anyGlbLoaded && requiredSys && !availableGlbs[requiredSys]) {
         const fileName = SYSTEM_GLB_PATHS[requiredSys].split('/').pop();
-        setNoticeText(translations[language].missingSectionHint(fileName));
+        setNoticeText(translations.pt.missingSectionHint(fileName));
       } else {
         setNoticeText(null);
       }
     },
-    [activateSystemsFromLayers, anyGlbLoaded, availableGlbs, language],
+    [anyGlbLoaded, availableGlbs],
   );
 
   const focusOnStructure = useCallback((structure) => {
-    setActivatedSystems((prev) =>
-      prev[structure.system] ? prev : { ...prev, [structure.system]: true },
+    setActivatedSystems(
+      Object.fromEntries(
+        Object.keys(SECTION_PRESETS.bones).map((system) => [
+          system,
+          system === structure.system,
+        ]),
+      ),
     );
     if (
       (structure.system === 'muscular' ||
@@ -160,10 +279,15 @@ export function App() {
     ) {
       setShowFascia(true);
     }
-    setLayers((prev) => ({
-      ...prev,
-      [structure.system]: { ...prev[structure.system], visible: true },
-    }));
+    setLayers((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([system, state]) => [
+          system,
+          { ...state, visible: system === structure.system },
+        ]),
+      ),
+    );
+    setActiveSection(SYSTEM_SECTION[structure.system]);
     setSelectedId(structure.id);
     setActiveLandmarkId(null);
     setIsolatedId((prev) => (prev ? structure.id : null));
@@ -175,11 +299,75 @@ export function App() {
     }
   }, []);
 
-  const handleCanvasSelect = useCallback((id) => {
-    setSelectedId(id);
-    setActiveLandmarkId(null);
-    setIsolatedId((prev) => (prev && id ? id : null));
-  }, []);
+  const handleQuizCorrect = useCallback(() => {
+    if (!quizTarget || quizAnswered) return;
+    setQuizFeedback('correct');
+    setQuizAnswered(true);
+    setQuizWrongId(null);
+    setQuizScore((prev) => prev + quizQuestionPoints);
+    setQuizCorrectCount((prev) => prev + 1);
+    setQuizHasProgress(true);
+    setQuizHighlightId(quizTarget.id);
+    setQuizHighlightTone('correct');
+  }, [quizAnswered, quizQuestionPoints, quizTarget]);
+
+  const handleQuizWrong = useCallback(
+    (id) => {
+      if (!quizTarget || quizAnswered || !id) return;
+      setQuizFeedback('wrong');
+      setQuizWrongId(id);
+      setQuizHasProgress(true);
+      setQuizReview((prev) =>
+        prev.some((item) => item.id === quizTarget.id)
+          ? prev
+          : [...prev, { id: quizTarget.id, status: 'wrong' }],
+      );
+      setQuizHighlightId(id);
+      setQuizHighlightTone('wrong');
+    },
+    [quizAnswered, quizTarget],
+  );
+
+  const handleCanvasSelect = useCallback(
+    (id) => {
+      if (quizStatus === 'active') {
+        if (quizConfig.mode !== 'find' || quizAnswered || !id) return;
+        if (id === quizTarget?.id) {
+          handleQuizCorrect();
+        } else {
+          handleQuizWrong(id);
+        }
+        return;
+      }
+
+      setSelectedId(id);
+      setActiveLandmarkId(null);
+      setIsolatedId((prev) => (prev && id ? id : null));
+    },
+    [handleQuizCorrect, handleQuizWrong, quizAnswered, quizConfig.mode, quizStatus, quizTarget],
+  );
+
+  const handleQuizChoice = useCallback(
+    (id) => {
+      if (quizConfig.mode !== 'identify' || quizAnswered) return;
+      if (id === quizTarget?.id) {
+        handleQuizCorrect();
+      } else {
+        handleQuizWrong(id);
+      }
+    },
+    [handleQuizCorrect, handleQuizWrong, quizAnswered, quizConfig.mode, quizTarget],
+  );
+
+  useEffect(() => {
+    if (quizFeedback !== 'wrong' || !quizWrongId) return;
+    const timer = setTimeout(() => {
+      const targetId = quizConfig.mode === 'identify' ? quizTarget?.id ?? null : null;
+      setQuizHighlightId(targetId);
+      setQuizHighlightTone(targetId ? 'target' : null);
+    }, 850);
+    return () => clearTimeout(timer);
+  }, [quizConfig.mode, quizFeedback, quizTarget, quizWrongId]);
 
   const handleSelectLandmark = useCallback((landmark) => {
     setShowLandmarks(true);
@@ -207,12 +395,28 @@ export function App() {
   }, []);
 
   const handleToggleLayer = useCallback((system) => {
-    setActiveSection(null);
-    setActivatedSystems((prev) => (prev[system] ? prev : { ...prev, [system]: true }));
-    setLayers((prev) => ({
-      ...prev,
-      [system]: { ...prev[system], visible: !prev[system].visible },
-    }));
+    const sectionId = SYSTEM_SECTION[system];
+    setActiveSection(sectionId);
+    setLayers((current) =>
+      Object.fromEntries(
+        Object.entries(current).map(([id, state]) => [
+          id,
+          { ...state, visible: id === system },
+        ]),
+      ),
+    );
+    setActivatedSystems(
+      Object.fromEntries(
+        Object.keys(SECTION_PRESETS.bones).map((id) => [id, id === system]),
+      ),
+    );
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+    setIsolatedId(null);
+    setHiddenIds([]);
+    setExplodeMode('none');
+    setExplodeTargetId(null);
+    setExplodeSystem(null);
   }, []);
 
   const handleChangeOpacity = useCallback((system, opacity) => {
@@ -225,9 +429,21 @@ export function App() {
   const handleResetLayers = useCallback(() => {
     setActiveSection('bones');
     setLayers(SECTION_PRESETS.bones);
+    setActivatedSystems(
+      Object.fromEntries(
+        Object.keys(SECTION_PRESETS.bones).map((system) => [
+          system,
+          system === 'skeletal',
+        ]),
+      ),
+    );
     setIsolatedId(null);
     setSelectedId(null);
     setActiveLandmarkId(null);
+    setHiddenIds([]);
+    setExplodeMode('none');
+    setExplodeTargetId(null);
+    setExplodeSystem(null);
   }, []);
 
   const handleCameraPreset = useCallback((preset) => {
@@ -246,6 +462,340 @@ export function App() {
     setIsolatedId((prev) => (prev === selectedId ? null : selectedId));
   }, [selectedId]);
 
+  const handleSetQuizSystem = useCallback(
+    (system) => {
+      const candidates = allCatalog.filter(
+        (item) =>
+          item.system === system &&
+          (!quizConfig.region || item.region === quizConfig.region) &&
+          (showFascia || !isFasciaOrBursa(item.id)),
+      );
+      setQuizConfig((prev) => ({
+        ...prev,
+        system,
+        mode: prev.mode === 'identify' && candidates.length < 4 ? 'find' : prev.mode,
+      }));
+      setLayers((current) =>
+        Object.fromEntries(
+          Object.entries(current).map(([id, state]) => [
+            id,
+            { ...state, visible: id === system },
+          ]),
+        ),
+      );
+      setActivatedSystems(
+        Object.fromEntries(
+          Object.keys(SECTION_PRESETS.bones).map((id) => [id, id === system]),
+        ),
+      );
+      setActiveSection(SYSTEM_SECTION[system]);
+      setSelectedId(null);
+      setActiveLandmarkId(null);
+      setIsolatedId(null);
+      setHiddenIds([]);
+      setExplodeMode('none');
+      setExplodeTargetId(null);
+      setExplodeSystem(null);
+    },
+    [allCatalog, quizConfig.region, showFascia],
+  );
+
+  const handleSetQuizRegion = useCallback(
+    (region) => {
+      const candidates = allCatalog.filter(
+        (item) =>
+          item.system === quizConfig.system &&
+          (!region || item.region === region) &&
+          (showFascia || !isFasciaOrBursa(item.id)),
+      );
+      setQuizConfig((prev) => ({
+        ...prev,
+        region,
+        mode: prev.mode === 'identify' && candidates.length < 4 ? 'find' : prev.mode,
+      }));
+    },
+    [allCatalog, quizConfig.system, showFascia],
+  );
+
+  const handleSetQuizQuestionCount = useCallback((questionCount) => {
+    setQuizConfig((prev) => ({ ...prev, questionCount }));
+  }, []);
+
+  const handleSetQuizMode = useCallback((mode) => {
+    setQuizConfig((prev) => ({ ...prev, mode }));
+  }, []);
+
+  const handleStartQuiz = useCallback(
+    (config = quizConfig) => {
+      const candidates = allCatalog.filter(
+        (item) =>
+          item.system === config.system &&
+          (!config.region || item.region === config.region) &&
+          (showFascia || !isFasciaOrBursa(item.id)),
+      );
+      const queue = shuffleItems(candidates).slice(0, config.questionCount);
+      if (queue.length === 0 || (config.mode === 'identify' && candidates.length < 4)) {
+        return;
+      }
+
+      setQuizConfig(config);
+      setQuizQueue(queue);
+      setQuizIndex(0);
+      setQuizScore(0);
+      setQuizFeedback(null);
+      setQuizHintStep(0);
+      setQuizQuestionPoints(100);
+      setQuizAnswered(false);
+      setQuizWrongId(null);
+      setQuizChoices(buildQuizChoices(queue[0], candidates));
+      setQuizReview([]);
+      setQuizCorrectCount(0);
+      setQuizHasProgress(false);
+      setQuizMinimized(false);
+      setQuizHighlightId(config.mode === 'identify' ? queue[0].id : null);
+      setQuizHighlightTone(config.mode === 'identify' ? 'target' : null);
+      setIsolatedId(config.mode === 'identify' ? queue[0].id : null);
+      setExplodeMode('none');
+      setExplodeTargetId(null);
+      setExplodeSystem(null);
+      setQuizStatus('active');
+      setSelectedId(null);
+      setActiveLandmarkId(null);
+      if (config.mode === 'identify') {
+        const cam = getStructureCamera(queue[0]);
+        cameraSeq.current += 1;
+        setCameraCommand({ id: cameraSeq.current, ...cam });
+      }
+    },
+    [allCatalog, quizConfig, showFascia],
+  );
+
+  const handleOpenQuizConfig = useCallback(() => {
+    const visibleSystem =
+      QUIZ_SYSTEMS.find((system) => layers[system]?.visible) ?? 'skeletal';
+    const available = allCatalog.filter(
+      (item) =>
+        item.system === visibleSystem &&
+        (showFascia || !isFasciaOrBursa(item.id)),
+    ).length;
+    setQuizConfig((prev) => ({
+      ...prev,
+      system: visibleSystem,
+      region: null,
+      mode: prev.mode === 'identify' && available < 4 ? 'find' : prev.mode,
+    }));
+    setQuizStatus('config');
+    setQuizMinimized(false);
+  }, [allCatalog, layers, showFascia]);
+
+  const handleToggleQuiz = useCallback(() => {
+    if (quizStatus === 'idle') {
+      handleOpenQuizConfig();
+      return;
+    }
+    if (quizStatus === 'config') {
+      setQuizStatus('idle');
+      return;
+    }
+    if (quizStatus === 'finished') {
+      setQuizStatus('idle');
+      return;
+    }
+    if (quizStatus === 'review') {
+      setQuizStatus('finished');
+      setSelectedId(null);
+      setActiveLandmarkId(null);
+      setIsolatedId(null);
+      setExplodeMode('none');
+      setExplodeTargetId(null);
+      setExplodeSystem(null);
+      return;
+    }
+    setQuizMinimized((prev) => !prev);
+  }, [handleOpenQuizConfig, quizStatus]);
+
+  const handleCloseQuiz = useCallback(() => {
+    setQuizStatus('idle');
+    setQuizMinimized(false);
+    setQuizQueue([]);
+    setQuizIndex(0);
+    setQuizScore(0);
+    setQuizFeedback(null);
+    setQuizHintStep(0);
+    setQuizQuestionPoints(100);
+    setQuizAnswered(false);
+    setQuizWrongId(null);
+    setQuizChoices([]);
+    setQuizReview([]);
+    setQuizCorrectCount(0);
+    setQuizHasProgress(false);
+    setQuizHighlightId(null);
+    setQuizHighlightTone(null);
+    setIsolatedId(null);
+  }, []);
+
+  const handleQuizHint = useCallback(
+    (step) => {
+      if (quizAnswered || step <= quizHintStep) return;
+      if (step === 2 && quizHintStep < 1) return;
+
+      setQuizHintStep(step);
+      setQuizQuestionPoints((prev) =>
+        Math.max(0, prev - (step === 1 ? 20 : 30)),
+      );
+
+      if (step === 2 && quizTarget) {
+        const cam = getQuizHintCamera(quizTarget);
+        cameraSeq.current += 1;
+        setCameraCommand({ id: cameraSeq.current, ...cam });
+      }
+    },
+    [quizAnswered, quizHintStep, quizTarget],
+  );
+
+  const handleAdvanceQuiz = useCallback(() => {
+    if (quizIndex + 1 >= quizQueue.length) {
+      setQuizStatus('finished');
+      setQuizFeedback(null);
+      setQuizHintStep(0);
+      setQuizQuestionPoints(100);
+      setQuizAnswered(false);
+      setQuizWrongId(null);
+      setQuizHighlightId(null);
+      setQuizHighlightTone(null);
+      setIsolatedId(null);
+      return;
+    }
+
+    const nextIndex = quizIndex + 1;
+    const nextTarget = quizQueue[nextIndex];
+    setQuizIndex(nextIndex);
+    setQuizFeedback(null);
+    setQuizHintStep(0);
+    setQuizQuestionPoints(100);
+    setQuizAnswered(false);
+    setQuizWrongId(null);
+    const candidates = allCatalog.filter(
+      (item) =>
+        item.system === quizConfig.system &&
+        (!quizConfig.region || item.region === quizConfig.region) &&
+        (showFascia || !isFasciaOrBursa(item.id)),
+    );
+    setQuizChoices(buildQuizChoices(nextTarget, candidates));
+    setQuizHighlightId(quizConfig.mode === 'identify' ? nextTarget.id : null);
+    setQuizHighlightTone(quizConfig.mode === 'identify' ? 'target' : null);
+    setIsolatedId(quizConfig.mode === 'identify' ? nextTarget.id : null);
+    if (quizConfig.mode === 'identify') {
+      const cam = getStructureCamera(nextTarget);
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    }
+  }, [
+    allCatalog,
+    quizConfig.mode,
+    quizConfig.region,
+    quizConfig.system,
+    quizIndex,
+    quizQueue,
+    showFascia,
+  ]);
+
+  const handleNextQuizQuestion = useCallback(() => {
+    if (!quizAnswered) return;
+    handleAdvanceQuiz();
+  }, [handleAdvanceQuiz, quizAnswered]);
+
+  const handleSkipQuizQuestion = useCallback(() => {
+    if (!quizTarget || quizAnswered) return;
+    setQuizReview((prev) =>
+      prev.some((item) => item.id === quizTarget.id)
+        ? prev
+        : [...prev, { id: quizTarget.id, status: 'skipped' }],
+    );
+    setQuizHasProgress(true);
+    handleAdvanceQuiz();
+  }, [handleAdvanceQuiz, quizAnswered, quizTarget]);
+
+  const handleReviewStructure = useCallback(
+    (structure) => {
+      setQuizStatus('review');
+      setQuizMinimized(false);
+      focusOnStructure(structure);
+    },
+    [focusOnStructure],
+  );
+
+  const handleBackToQuizReview = useCallback(() => {
+    setQuizStatus('finished');
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+    setIsolatedId(null);
+  }, []);
+
+  const handleHideSelected = useCallback(() => {
+    if (!selectedId) return;
+    setHiddenIds((prev) => (prev.includes(selectedId) ? prev : [...prev, selectedId]));
+  }, [selectedId]);
+
+  const handleRestoreHidden = useCallback(
+    (id) => {
+      setHiddenIds((prev) => prev.filter((hiddenId) => hiddenId !== id));
+    },
+    [],
+  );
+
+  const handleExplodeSelected = useCallback(() => {
+    if (!selectedStructure) return;
+    setExplodeMode('selected');
+    setExplodeTargetId(selectedId);
+    setExplodeSystem(selectedStructure.system);
+    setIsolatedId(selectedId);
+    const cam = getExplodedStructureCamera(selectedStructure);
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+  }, [selectedId, selectedStructure]);
+
+  const handleExplodeSystem = useCallback(() => {
+    if (!currentSystem) return;
+    setExplodeMode('all');
+    setExplodeTargetId(null);
+    setExplodeSystem(currentSystem);
+    setIsolatedId(null);
+  }, [currentSystem]);
+
+  const handleRestoreExploded = useCallback(() => {
+    const wasSelected = explodeMode === 'selected';
+    setExplodeMode('none');
+    setExplodeTargetId(null);
+    setExplodeSystem(null);
+    if (wasSelected && selectedStructure) {
+      setIsolatedId(selectedId);
+      const cam = getStructureCamera(selectedStructure);
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    } else {
+      setIsolatedId(null);
+      const cam = getPresetCamera('reset');
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    }
+  }, [explodeMode, selectedId, selectedStructure]);
+
+  const handleFocusExploded = useCallback(() => {
+    if (!selectedStructure) return;
+    setIsolatedId(selectedId);
+    const cam = getExplodedStructureCamera(selectedStructure);
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+  }, [selectedId, selectedStructure]);
+
+  const handleShowWholeModel = useCallback(() => {
+    setIsolatedId(null);
+    const cam = getPresetCamera('reset');
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+  }, []);
+
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#0d0f13] text-zinc-100">
       <TopBar
@@ -261,6 +811,8 @@ export function App() {
         onSelectStructure={focusOnStructure}
         onToggleLayers={() => setLayersOpen((prev) => !prev)}
         onOpenInfo={() => setInfoOpen(true)}
+        quizActive={quizStatus !== 'idle'}
+        onToggleQuiz={handleToggleQuiz}
       />
 
       {noticeText && (
@@ -285,13 +837,18 @@ export function App() {
         availableGlbs={availableGlbs}
         catalogById={catalogById}
         cameraCommand={cameraCommand}
+        quizHighlightId={quizHighlightId}
+        quizHighlightTone={quizHighlightTone}
+        hiddenIds={hiddenIds}
+        explodeMode={explodeMode}
+        explodeTargetId={explodeTargetId}
+        explodeSystem={explodeSystem}
         onSelect={handleCanvasSelect}
         onSelectLandmark={handleSelectLandmark}
         onCatalogDiscovered={handleCatalogDiscovered}
       />
 
       <LayersPanel
-        language={language}
         layers={layers}
         activatedSystems={activatedSystems}
         catalog={activeCatalog}
@@ -314,20 +871,77 @@ export function App() {
         activeLandmarkId={activeLandmarkId}
         showLandmarks={showLandmarks}
         isIsolated={isolatedId !== null && isolatedId === selectedId}
+        blocked={quizStatus === 'active' || quizStatus === 'config'}
+        reviewMode={quizStatus === 'review'}
+        explodeMode={explodeMode}
+        hiddenStructures={hiddenStructures}
         onToggleIsolate={handleToggleIsolate}
         onToggleLandmarks={() => setShowLandmarks((prev) => !prev)}
         onSelectLandmark={handleSelectLandmark}
-        onClearSelection={() => handleCanvasSelect(null)}
+        onClearSelection={
+          quizStatus === 'review'
+            ? handleBackToQuizReview
+            : () => handleCanvasSelect(null)
+        }
         onSelectRelated={focusOnStructure}
+        onHideSelected={handleHideSelected}
+        onRestoreHidden={handleRestoreHidden}
+        onBackToReview={handleBackToQuizReview}
+        onExplodeSelected={handleExplodeSelected}
+        onRestoreExploded={handleRestoreExploded}
+        onFocusExploded={handleFocusExploded}
+        onShowWholeModel={handleShowWholeModel}
       />
 
       <CameraBar
-        language={language}
         hasSelection={selectedStructure !== null}
+        currentSystem={currentSystem}
+        explodeMode={explodeMode}
         onPreset={handleCameraPreset}
+        onExplodeSystem={handleExplodeSystem}
+        onRestoreExploded={handleRestoreExploded}
       />
 
-      <InfoModal open={infoOpen} language={language} onClose={() => setInfoOpen(false)} />
+      {quizStatus !== 'idle' && quizStatus !== 'review' && (
+        <QuizPanel
+          language={language}
+          status={quizStatus}
+          minimized={quizMinimized}
+          config={quizConfig}
+          availableCounts={quizAvailableCounts}
+          regionCounts={quizRegionCounts}
+          availableCount={quizAvailableCount}
+          target={quizTarget}
+          score={quizScore}
+          round={quizIndex + 1}
+          total={quizQueue.length}
+          feedback={quizFeedback}
+          wrongStructure={quizWrongStructure}
+          hintStep={quizHintStep}
+          questionPoints={quizQuestionPoints}
+          answered={quizAnswered}
+          choices={quizChoices}
+          correctCount={quizCorrectCount}
+          reviewItems={quizReviewItems}
+          hasProgress={quizHasProgress}
+          onSetSystem={handleSetQuizSystem}
+          onSetRegion={handleSetQuizRegion}
+          onSetQuestionCount={handleSetQuizQuestionCount}
+          onSetMode={handleSetQuizMode}
+          onStart={() => handleStartQuiz(quizConfig)}
+          onHint={handleQuizHint}
+          onChoice={handleQuizChoice}
+          onSkip={handleSkipQuizQuestion}
+          onNext={handleNextQuizQuestion}
+          onRestart={() => handleStartQuiz(quizConfig)}
+          onClose={handleCloseQuiz}
+          onMinimize={() => setQuizMinimized(true)}
+          onExpand={() => setQuizMinimized(false)}
+          onReview={handleReviewStructure}
+        />
+      )}
+
+      <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
     </main>
   );
 }

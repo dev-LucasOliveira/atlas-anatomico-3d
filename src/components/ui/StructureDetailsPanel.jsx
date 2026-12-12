@@ -1,4 +1,16 @@
-import { ArrowUpRight, ChevronDown, ChevronUp, Focus, MapPin, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  Expand,
+  Eye,
+  EyeOff,
+  Focus,
+  MapPin,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -11,18 +23,29 @@ export function StructureDetailsPanel({
   activeLandmarkId,
   showLandmarks,
   isIsolated,
+  blocked,
+  reviewMode,
+  explodeMode,
+  hiddenStructures,
   onToggleIsolate,
   onToggleLandmarks,
   onSelectLandmark,
   onClearSelection,
   onSelectRelated,
+  onHideSelected,
+  onRestoreHidden,
+  onBackToReview,
+  onExplodeSelected,
+  onRestoreExploded,
+  onFocusExploded,
+  onShowWholeModel,
 }) {
-  const t = translations[language];
+  const t = translations.pt;
   const [mobileExpanded, setMobileExpanded] = useState(true);
 
-  if (!structure) return null;
+  if (blocked || !structure) return null;
 
-  const proseLang = language === 'en' ? 'en' : 'pt';
+  const proseLang = 'pt';
   const relatedItems = structure.connections.map((id) => catalogById[id]).filter(Boolean);
   const primaryName = structure.names[language];
   const showLatin = showLatinSubtitle && language !== 'la' && structure.names.la !== primaryName;
@@ -79,6 +102,17 @@ export function StructureDetailsPanel({
             mobileExpanded ? 'max-h-[38dvh] lg:max-h-[calc(100dvh-11rem)]' : 'hidden lg:block'
           }`}
         >
+          {reviewMode && (
+            <button
+              type="button"
+              onClick={onBackToReview}
+              className="mb-3.5 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs font-medium text-amber-100 transition hover:bg-amber-300/15"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {t.quizBackToReview}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleIsolate}
@@ -91,6 +125,85 @@ export function StructureDetailsPanel({
             <Focus className="h-3.5 w-3.5" />
             <span>{isIsolated ? t.exitIsolateButton : t.isolateButton}</span>
           </button>
+
+          {!reviewMode && (
+            <div className="mb-3.5">
+              <button
+                type="button"
+                onClick={onHideSelected}
+                className="flex w-full items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2 text-[10px] text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08]"
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                {t.hideSelectedLabel}
+              </button>
+            </div>
+          )}
+
+          {!reviewMode && hiddenStructures.length > 0 && (
+            <div className="mb-3.5 rounded-xl border border-white/8 bg-zinc-950/45 p-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                {t.hiddenStructuresTitle}
+              </p>
+              <div className="mt-1.5 grid gap-1">
+                {hiddenStructures.map((hidden) => (
+                  <button
+                    key={hidden.id}
+                    type="button"
+                    onClick={() => onRestoreHidden(hidden.id)}
+                    title={t.hiddenRestoreLabel}
+                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] text-zinc-300 transition hover:bg-white/8 hover:text-white"
+                  >
+                    <span className="truncate">{hidden.names[language]}</span>
+                    <Eye className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!reviewMode && (
+            <div className="mb-3.5 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={onExplodeSelected}
+                disabled={explodeMode === 'selected'}
+                className="flex items-center justify-center gap-1 rounded-xl border border-amber-300/25 bg-amber-300/8 px-2 py-2 text-[10px] text-amber-100 transition hover:border-amber-300/45 hover:bg-amber-300/12 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Expand className="h-3.5 w-3.5" />
+                {t.explodeSelectedLabel}
+              </button>
+              <button
+                type="button"
+                onClick={onRestoreExploded}
+                disabled={explodeMode !== 'selected'}
+                className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2 text-[10px] text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t.undoExplodedLabel}
+              </button>
+            </div>
+          )}
+
+          {!reviewMode && explodeMode === 'selected' && (
+            <div className="mb-3.5 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={onFocusExploded}
+                className="flex items-center justify-center gap-1 rounded-xl border border-amber-300/25 bg-amber-300/8 px-2 py-2 text-[10px] text-amber-100 transition hover:border-amber-300/45 hover:bg-amber-300/12"
+              >
+                <Focus className="h-3.5 w-3.5" />
+                {t.focusExplodedLabel}
+              </button>
+              <button
+                type="button"
+                onClick={onShowWholeModel}
+                className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2 text-[10px] text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08]"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {t.showWholeModelLabel}
+              </button>
+            </div>
+          )}
 
           <div className="space-y-3.5">
             <div>
