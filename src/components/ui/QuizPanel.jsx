@@ -70,6 +70,7 @@ export function QuizPanel({
   const [confirmClose, setConfirmClose] = useState(false);
   const targetName = target?.names[language];
   const identifyAvailable = availableCount >= 4;
+  const requestedCountAvailable = Math.min(config.questionCount, availableCount);
   const proseLang = 'pt';
   const hintDescription = target
     ? maskTargetName(target.summary[proseLang], target)
@@ -209,6 +210,11 @@ export function QuizPanel({
                   );
                 })}
               </div>
+              {availableCount < config.questionCount && (
+                <p className="mt-2 text-[10px] text-amber-200">
+                  {t.quizAvailableQuestionCount(requestedCountAvailable)}
+                </p>
+              )}
             </div>
 
             <div className="mt-4">

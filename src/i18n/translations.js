@@ -77,6 +77,8 @@ export const translations = {
     quizConfigRegion: 'Região',
     quizAllRegions: 'Todas as regiões',
     quizConfigQuestionCount: 'Quantidade de perguntas',
+    quizAvailableQuestionCount: (count) =>
+      `Há apenas ${count} estruturas disponíveis para esta seleção.`,
     quizConfigMode: 'Modo de jogo',
     quizModeFind: 'Encontre no 3D',
     quizModeIdentify: 'Identifique a estrutura',
@@ -135,6 +137,8 @@ export const translations = {
     aiTutorDisclaimer:
       'Conteúdo educacional. A IA pode cometer erros e não substitui orientação médica.',
     studyButton: 'Estudar',
+    studyStructureAiButton: 'Estrutura & IA',
+    studyTabsLabel: 'Abas do painel de estudo',
     studyClose: 'Fechar painel de estudo',
     studyStructureTab: 'Estrutura',
     studyTutorTab: 'Tutor IA',

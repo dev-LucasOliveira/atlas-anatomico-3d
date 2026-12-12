@@ -333,6 +333,8 @@ export function App() {
 
   const handleCanvasSelect = useCallback(
     (id) => {
+      if (quizStatus === 'config') return;
+
       if (quizStatus === 'active') {
         if (quizConfig.mode !== 'find' || quizAnswered || !id) return;
         if (id === quizTarget?.id) {
@@ -507,8 +509,6 @@ export function App() {
       setQuizCorrectCount(0);
       setQuizHasProgress(false);
       setQuizMinimized(false);
-      setStudyDockOpen(true);
-      setStudyDockTab('quiz');
       setQuizHighlightId(config.mode === 'identify' ? queue[0].id : null);
       setQuizHighlightTone(config.mode === 'identify' ? 'target' : null);
       setIsolatedId(config.mode === 'identify' ? queue[0].id : null);
@@ -547,10 +547,14 @@ export function App() {
 
   const handleOpenStudyDock = useCallback(
     (tab = 'structure') => {
+      if (studyDockOpen) {
+        setStudyDockOpen(false);
+        return;
+      }
       setStudyDockOpen(true);
       setStudyDockTab(tab);
     },
-    [],
+    [studyDockOpen],
   );
 
   const handleStudyDockTabChange = useCallback(
