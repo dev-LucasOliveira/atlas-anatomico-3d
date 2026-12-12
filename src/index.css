@@ -9,9 +9,14 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: #0d0f13;
+    color: #f4f4f5;
   }
+}
+
+/* Fundo de estúdio anatômico com vinheta suave neutra */
+.studio-backdrop {
+  background: radial-gradient(circle at 50% 44%, #20242d 0%, #13161c 52%, #0a0b0f 100%);
 }
 
 /* Garante que gestos de pinça e rotação na cena 3D não disparem scroll ou zoom da página no celular */
@@ -19,9 +24,9 @@
   touch-action: none;
 }
 
-/* Barra de rolagem discreta para painéis laterais */
+/* Barra de rolagem discreta */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -29,10 +34,10 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(255, 255, 255, 0.28);
 }

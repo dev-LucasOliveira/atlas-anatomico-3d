@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnatomyCanvas } from './components/three/AnatomyCanvas';
 import { CameraBar } from './components/ui/CameraBar';
+import { InfoModal } from './components/ui/InfoModal';
 import { LayersPanel } from './components/ui/LayersPanel';
 import { StructureDetailsPanel } from './components/ui/StructureDetailsPanel';
 import { TopBar } from './components/ui/TopBar';
@@ -15,31 +16,25 @@ const SECTION_PRESETS = {
     skeletal: { visible: true, opacity: 1 },
     muscular: { visible: false, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
-    organs: { visible: false, opacity: 0.95 },
+    organs: { visible: false, opacity: 1 },
   },
   muscles: {
     skeletal: { visible: false, opacity: 1 },
     muscular: { visible: true, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
-    organs: { visible: false, opacity: 0.95 },
+    organs: { visible: false, opacity: 1 },
   },
   vessels: {
     skeletal: { visible: false, opacity: 1 },
     muscular: { visible: false, opacity: 1 },
     vascular: { visible: true, opacity: 1 },
-    organs: { visible: false, opacity: 0.95 },
+    organs: { visible: false, opacity: 1 },
   },
   organs: {
     skeletal: { visible: false, opacity: 1 },
     muscular: { visible: false, opacity: 1 },
     vascular: { visible: false, opacity: 1 },
     organs: { visible: true, opacity: 1 },
-  },
-  full: {
-    skeletal: { visible: true, opacity: 1 },
-    muscular: { visible: true, opacity: 0.4 },
-    vascular: { visible: true, opacity: 1 },
-    organs: { visible: true, opacity: 0.95 },
   },
 };
 
@@ -48,7 +43,6 @@ const SECTION_REQUIRED_SYSTEM = {
   muscles: 'muscular',
   vessels: 'vascular',
   organs: 'organs',
-  full: null,
 };
 
 export function App() {
@@ -66,7 +60,10 @@ export function App() {
   const [activeLandmarkId, setActiveLandmarkId] = useState(null);
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [isolatedId, setIsolatedId] = useState(null);
-  const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(
+    () => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true),
+  );
+  const [infoOpen, setInfoOpen] = useState(false);
   const [showFascia, setShowFascia] = useState(false);
   const [glbCatalogMap, setGlbCatalogMap] = useState({});
   const [noticeText, setNoticeText] = useState(null);
@@ -142,7 +139,10 @@ export function App() {
     setActivatedSystems((prev) =>
       prev[structure.system] ? prev : { ...prev, [structure.system]: true },
     );
-    if ((structure.system === 'muscular' || structure.system === 'organs') && isFasciaOrBursa(structure.id)) {
+    if (
+      (structure.system === 'muscular' || structure.system === 'organs') &&
+      isFasciaOrBursa(structure.id)
+    ) {
       setShowFascia(true);
     }
     setLayers((prev) => ({
@@ -155,7 +155,7 @@ export function App() {
     const cam = getStructureCamera(structure);
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
-    setMobileLayersOpen(false);
+    setLayersOpen(false);
   }, []);
 
   const handleCanvasSelect = useCallback((id) => {
@@ -195,11 +195,12 @@ export function App() {
   }, []);
 
   const handleResetLayers = useCallback(() => {
-    setActiveSection('full');
-    setLayers(SECTION_PRESETS.full);
-    activateSystemsFromLayers(SECTION_PRESETS.full);
+    setActiveSection('bones');
+    setLayers(SECTION_PRESETS.bones);
     setIsolatedId(null);
-  }, [activateSystemsFromLayers]);
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+  }, []);
 
   const handleCameraPreset = useCallback((preset) => {
     const cam = getPresetCamera(preset);
@@ -218,24 +219,25 @@ export function App() {
   }, [selectedId]);
 
   return (
-    <main className="relative h-dvh w-screen overflow-hidden bg-slate-950 text-slate-100">
+    <main className="relative h-dvh w-screen overflow-hidden bg-[#0d0f13] text-zinc-100">
       <TopBar
         language={language}
         showLatinSubtitle={showLatinSubtitle}
         catalog={activeCatalog}
         activeSection={activeSection}
         availableGlbs={availableGlbs}
+        layersOpen={layersOpen}
         onSelectSection={handleSelectSection}
         onChangeLanguage={setLanguage}
         onToggleLatinSubtitle={() => setShowLatinSubtitle((prev) => !prev)}
         onSelectStructure={focusOnStructure}
-        onToggleMobileLayers={() => setMobileLayersOpen((prev) => !prev)}
-        mobileLayersOpen={mobileLayersOpen}
+        onToggleLayers={() => setLayersOpen((prev) => !prev)}
+        onOpenInfo={() => setInfoOpen(true)}
       />
 
       {noticeText && (
         <div className="pointer-events-none fixed inset-x-0 top-36 z-30 flex justify-center px-4 sm:top-28">
-          <div className="rounded-xl border border-amber-400/40 bg-slate-900/95 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl backdrop-blur-md">
+          <div className="rounded-xl border border-amber-400/30 bg-zinc-900/95 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl backdrop-blur-xl">
             {noticeText}
           </div>
         </div>
@@ -267,12 +269,12 @@ export function App() {
         catalog={activeCatalog}
         availableGlbs={availableGlbs}
         showFascia={showFascia}
+        open={layersOpen}
+        onClose={() => setLayersOpen(false)}
         onToggleFascia={() => setShowFascia((prev) => !prev)}
         onToggleLayer={handleToggleLayer}
         onChangeOpacity={handleChangeOpacity}
         onResetLayers={handleResetLayers}
-        mobileOpen={mobileLayersOpen}
-        onCloseMobile={() => setMobileLayersOpen(false)}
       />
 
       <StructureDetailsPanel
@@ -296,6 +298,8 @@ export function App() {
         hasSelection={selectedStructure !== null}
         onPreset={handleCameraPreset}
       />
+
+      <InfoModal open={infoOpen} language={language} onClose={() => setInfoOpen(false)} />
     </main>
   );
 }

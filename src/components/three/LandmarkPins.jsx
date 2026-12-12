@@ -14,23 +14,21 @@ export function LandmarkPins({
         const isActive = activeLandmarkId === lm.id;
         return (
           <group key={lm.id} position={lm.position}>
-            {/* Esfera 3D discreta ancorada na superfície do osso */}
             <mesh
               onClick={(e) => {
                 e.stopPropagation();
                 onSelectLandmark(lm);
               }}
             >
-              <sphereGeometry args={[isActive ? 0.009 : 0.0065, 14, 14]} />
+              <sphereGeometry args={[isActive ? 0.0085 : 0.006, 12, 12]} />
               <meshStandardMaterial
-                color={isActive ? '#fbbf24' : '#38bdf8'}
-                emissive={isActive ? '#f59e0b' : '#0284c7'}
-                emissiveIntensity={0.8}
+                color={isActive ? '#fbbf24' : '#e4e4e7'}
+                emissive={isActive ? '#f59e0b' : '#71717a'}
+                emissiveIntensity={0.75}
                 depthTest={false}
               />
             </mesh>
 
-            {/* Marcador numérico interativo com tamanho fixo legível em qualquer zoom */}
             <Html center zIndexRange={[20, 0]}>
               <button
                 type="button"
@@ -39,10 +37,10 @@ export function LandmarkPins({
                   onSelectLandmark(lm);
                 }}
                 title={lm.names[language]}
-                className={`flex h-5 min-w-5 items-center justify-center rounded-full border px-1 text-[10px] font-bold shadow-lg transition ${
+                className={`flex h-5 min-w-5 items-center justify-center rounded-full border px-1 text-[10px] font-semibold shadow-lg transition ${
                   isActive
-                    ? 'scale-115 border-amber-200 bg-amber-400 text-slate-950 ring-2 ring-amber-300/60'
-                    : 'border-cyan-200/80 bg-slate-950/90 text-cyan-200 hover:scale-110 hover:bg-cyan-500 hover:text-slate-950'
+                    ? 'scale-115 border-amber-200 bg-amber-400 text-zinc-950 ring-2 ring-amber-400/40'
+                    : 'border-white/30 bg-zinc-950/85 text-zinc-100 hover:scale-110 hover:border-white hover:bg-white hover:text-zinc-950'
                 }`}
               >
                 {lm.index}

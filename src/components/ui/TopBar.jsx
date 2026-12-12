@@ -1,20 +1,19 @@
-import { Globe, Layers, Search, X } from 'lucide-react';
+import { Globe, Info, Layers, Search, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
 const SYSTEM_DOT_COLOR = {
-  skeletal: 'bg-amber-200',
+  skeletal: 'bg-stone-300',
   muscular: 'bg-rose-400',
   vascular: 'bg-red-500',
-  organs: 'bg-pink-400',
+  organs: 'bg-amber-400',
 };
 
 const SECTION_ITEMS = [
-  { id: 'bones', dot: 'bg-amber-200', requiredGlb: 'skeletal' },
+  { id: 'bones', dot: 'bg-stone-300', requiredGlb: 'skeletal' },
   { id: 'muscles', dot: 'bg-rose-400', requiredGlb: 'muscular' },
   { id: 'vessels', dot: 'bg-red-500', requiredGlb: 'vascular' },
-  { id: 'organs', dot: 'bg-pink-400', requiredGlb: 'organs' },
-  { id: 'full', dot: 'bg-cyan-400', requiredGlb: null },
+  { id: 'organs', dot: 'bg-amber-400', requiredGlb: 'organs' },
 ];
 
 function normalizeSearchText(text) {
@@ -30,12 +29,13 @@ export function TopBar({
   catalog,
   activeSection,
   availableGlbs,
+  layersOpen,
   onSelectSection,
   onChangeLanguage,
   onToggleLatinSubtitle,
   onSelectStructure,
-  onToggleMobileLayers,
-  mobileLayersOpen,
+  onToggleLayers,
+  onOpenInfo,
 }) {
   const t = translations[language];
   const [query, setQuery] = useState('');
@@ -64,36 +64,27 @@ export function TopBar({
   };
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2 p-3 sm:p-4">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2.5 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Marca + Botão de camadas no mobile/tablet */}
-        <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/85 px-3 py-2 shadow-xl backdrop-blur-md">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-400/40">
-            <span className="text-sm font-bold">3D</span>
-          </div>
-          <div className="hidden sm:block">
-            <h1 className="text-sm font-semibold leading-tight text-slate-100">{t.appTitle}</h1>
-            <p className="text-[11px] text-slate-400">{t.structuresCount(catalog.length)}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onToggleMobileLayers}
-            aria-label={t.layersTitle}
-            className={`ml-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition lg:hidden ${
-              mobileLayersOpen
-                ? 'bg-cyan-500 text-slate-950'
-                : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            <span className="hidden xs:inline">{t.layersTitle.split(' ')[0]}</span>
-          </button>
-        </div>
+        {/* Esquerda: botão limpo de Camadas (sem card pesado de logo/contador) */}
+        <button
+          type="button"
+          onClick={onToggleLayers}
+          aria-label={t.layersTitle}
+          className={`pointer-events-auto flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-xl transition ${
+            layersOpen
+              ? 'border-white/30 bg-white text-zinc-950'
+              : 'border-white/10 bg-zinc-900/75 text-zinc-200 hover:border-white/20 hover:bg-zinc-800/85 hover:text-white'
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5" />
+          <span>{t.layersTitle}</span>
+        </button>
 
-        {/* Barra de busca central */}
+        {/* Centro: barra de busca limpa */}
         <div className="pointer-events-auto relative order-3 w-full sm:order-2 sm:max-w-sm sm:flex-1 md:max-w-md">
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/85 px-3 py-2 shadow-xl backdrop-blur-md focus-within:border-cyan-400/70">
-            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/75 px-4 py-2 shadow-lg backdrop-blur-xl transition focus-within:border-white/25 focus-within:bg-zinc-900/95">
+            <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             <input
               ref={inputRef}
               type="text"
@@ -102,23 +93,23 @@ export function TopBar({
               onBlur={() => setTimeout(() => setFocused(false), 160)}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className="w-full bg-transparent text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none"
+              className="w-full bg-transparent text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-sm"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="rounded-lg p-0.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                className="rounded-full p-0.5 text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
           {focused && query.trim().length > 0 && (
-            <div className="custom-scrollbar absolute left-0 right-0 top-full mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900/95 p-1.5 shadow-2xl backdrop-blur-lg">
+            <div className="custom-scrollbar absolute left-0 right-0 top-full mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl">
               {results.length === 0 ? (
-                <p className="px-3 py-3 text-center text-xs text-slate-400">{t.noResults}</p>
+                <p className="px-3 py-3 text-center text-xs text-zinc-400">{t.noResults}</p>
               ) : (
                 results.map((item) => (
                   <button
@@ -128,23 +119,23 @@ export function TopBar({
                       e.preventDefault();
                       handlePick(item);
                     }}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-slate-800/90"
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition hover:bg-white/8"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
-                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${SYSTEM_DOT_COLOR[item.system]}`}
+                        className={`h-2 w-2 shrink-0 rounded-full ${SYSTEM_DOT_COLOR[item.system]}`}
                       />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-100">
+                        <p className="truncate text-xs font-medium text-zinc-100 sm:text-sm">
                           {item.names[language]}
                         </p>
-                        <p className="truncate text-[11px] italic text-slate-400">
+                        <p className="truncate text-[11px] italic text-zinc-500">
                           {item.names.la}
                         </p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-md bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">
-                      {t.systems[item.system].split(' ')[0]}
+                    <span className="shrink-0 rounded-md bg-white/5 px-2 py-0.5 text-[10px] text-zinc-400">
+                      {t.systems[item.system]}
                     </span>
                   </button>
                 ))
@@ -153,44 +144,56 @@ export function TopBar({
           )}
         </div>
 
-        {/* Seletor de idioma na Web */}
-        <div className="pointer-events-auto order-2 flex items-center gap-1.5 rounded-2xl border border-slate-700/70 bg-slate-900/85 p-1.5 shadow-xl backdrop-blur-md sm:order-3">
-          <Globe className="ml-1.5 h-3.5 w-3.5 text-cyan-400" />
-          {['pt', 'en', 'la'].map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              onClick={() => onChangeLanguage(lang)}
-              className={`rounded-xl px-2.5 py-1 text-xs font-semibold uppercase transition ${
-                language === lang
-                  ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-              }`}
-              title={t.languageNames[lang]}
-            >
-              {lang}
-            </button>
-          ))}
-          {language !== 'la' && (
-            <button
-              type="button"
-              onClick={onToggleLatinSubtitle}
-              title={t.showLatinSublabel}
-              className={`hidden rounded-xl border px-2 py-1 text-[11px] font-medium transition sm:inline-flex ${
-                showLatinSubtitle
-                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                  : 'border-slate-700 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              +LA
-            </button>
-          )}
+        {/* Direita: seletor de idioma compacto + botão discreto de informações/créditos */}
+        <div className="pointer-events-auto order-2 flex items-center gap-1.5 sm:order-3">
+          <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/75 p-1 shadow-lg backdrop-blur-xl">
+            <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-zinc-400" />
+            {['pt', 'en', 'la'].map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => onChangeLanguage(lang)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase transition ${
+                  language === lang
+                    ? 'bg-white text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+                title={t.languageNames[lang]}
+              >
+                {lang}
+              </button>
+            ))}
+            {language !== 'la' && (
+              <button
+                type="button"
+                onClick={onToggleLatinSubtitle}
+                title={t.showLatinSublabel}
+                className={`hidden rounded-full px-2 py-1 text-[10px] font-medium transition sm:inline-flex ${
+                  showLatinSubtitle
+                    ? 'bg-white/12 text-zinc-100'
+                    : 'text-zinc-500 hover:text-zinc-300'
+                }`}
+              >
+                +LA
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenInfo}
+            title={t.infoModalTitle}
+            aria-label={t.infoModalTitle}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-zinc-900/75 text-zinc-400 shadow-lg backdrop-blur-xl transition hover:border-white/20 hover:text-zinc-100"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
 
-      {/* 4 Seções Rápidas: Só Ossos | Só Músculos | Veias e Artérias | Tudo (sem pele) */}
+      {/* 4 Seções Limpas: Ossos | Músculos | Vasos | Órgãos */}
       <div className="flex justify-center">
-        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-slate-700/70 bg-slate-900/85 p-1 shadow-xl backdrop-blur-md">
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-zinc-900/75 p-1 shadow-lg backdrop-blur-xl">
           {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
             const isSelected = activeSection === id;
             const isMissing = anyGlbLoaded && requiredGlb && !availableGlbs[requiredGlb];
@@ -199,17 +202,17 @@ export function TopBar({
                 key={id}
                 type="button"
                 onClick={() => onSelectSection(id)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   isSelected
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                    ? 'bg-white text-zinc-950 shadow-sm'
                     : isMissing
-                      ? 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-200'
-                      : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                      ? 'text-zinc-500 hover:bg-white/5 hover:text-zinc-300'
+                      : 'text-zinc-300 hover:bg-white/8 hover:text-white'
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${isSelected ? 'bg-slate-950' : dot} ${
-                    isMissing ? 'opacity-45' : ''
+                  className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-zinc-950' : dot} ${
+                    isMissing ? 'opacity-40' : ''
                   }`}
                 />
                 <span>{t.viewSections[id]}</span>

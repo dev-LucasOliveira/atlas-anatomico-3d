@@ -75,9 +75,9 @@ function FloatingLabel({ structure, activeLandmark, language, showLatinSubtitle 
       center
       style={{ pointerEvents: 'none', transform: 'translate3d(0, -18px, 0)' }}
     >
-      <div className="whitespace-nowrap rounded-lg border border-cyan-400/50 bg-slate-950/90 px-2.5 py-1.5 text-center shadow-lg backdrop-blur-md">
-        <p className="text-xs font-semibold text-cyan-200">{primaryName}</p>
-        {showLatin && <p className="text-[10px] italic text-slate-400">{latinName}</p>}
+      <div className="whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950/90 px-2.5 py-1.5 text-center shadow-xl backdrop-blur-md">
+        <p className="text-xs font-medium text-zinc-100">{primaryName}</p>
+        {showLatin && <p className="text-[10px] italic text-zinc-400">{latinName}</p>}
       </div>
     </Html>
   );
@@ -107,11 +107,11 @@ export function AnatomyCanvas({
     : undefined;
 
   return (
-    <div className="canvas-touch-area relative h-full w-full">
+    <div className="canvas-touch-area studio-backdrop relative h-full w-full">
       <Canvas
         frameloop="demand"
         dpr={1}
-        gl={{ powerPreference: 'high-performance', antialias: true }}
+        gl={{ alpha: true, powerPreference: 'high-performance', antialias: true }}
         camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
         onCreated={({ raycaster }) => {
           raycaster.firstHitOnly = true;
@@ -122,28 +122,24 @@ export function AnatomyCanvas({
           }
         }}
       >
-        <color attach="background" args={['#060d1c']} />
-        <fog attach="fog" args={['#060d1c', 5.5, 12]} />
+        {/* Iluminação neutra de estúdio médico */}
+        <ambientLight intensity={0.62} />
+        <hemisphereLight args={['#f4f4f5', '#18181b', 0.7]} />
+        <directionalLight position={[2.4, 3.4, 3.0]} intensity={1.2} color="#fffcf7" />
+        <directionalLight position={[-2.5, 2.0, -2.2]} intensity={0.55} color="#e4e4e7" />
 
-        {/* Iluminação leve de estúdio médico */}
-        <ambientLight intensity={0.6} />
-        <hemisphereLight args={['#dbeafe', '#0f172a', 0.7]} />
-        <directionalLight position={[2.5, 3.5, 3]} intensity={1.15} />
-        <directionalLight position={[-2.5, 2, -2]} intensity={0.55} color="#7dd3fc" />
-
-        {/* Base de referência abaixo dos pés */}
+        {/* Base circular minimalista abaixo dos pés */}
         <group position={[0, 0.02, 0]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.32, 0.34, 64]} />
-            <meshBasicMaterial color="#0ea5e9" transparent opacity={0.35} />
+            <ringGeometry args={[0.31, 0.322, 64]} />
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.12} />
           </mesh>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.45, 0.455, 64]} />
-            <meshBasicMaterial color="#38bdf8" transparent opacity={0.18} />
+            <ringGeometry args={[0.44, 0.444, 64]} />
+            <meshBasicMaterial color="#ffffff" transparent opacity={0.05} />
           </mesh>
         </group>
 
-        {/* Camadas 3D do Z-Anatomy (.glb) carregadas sob demanda */}
         {Object.keys(SYSTEM_GLB_PATHS).map((system) =>
           availableGlbs[system] && activatedSystems[system] ? (
             <GlbLayerLoader

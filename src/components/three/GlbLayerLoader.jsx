@@ -144,8 +144,8 @@ function updateMeshAppearance(mesh, partId, selectedId, isolatedId, layerOpacity
     mat.depthWrite = !nextTransparent;
 
     if (isSelected) {
-      mat.emissive.set('#06b6d4');
-      mat.emissiveIntensity = 0.6;
+      mat.emissive.set('#d97706');
+      mat.emissiveIntensity = 0.55;
     } else {
       mat.emissive.set('#000000');
       mat.emissiveIntensity = 0;
@@ -319,8 +319,8 @@ class GlbErrorBoundary extends Component {
 function LoadingIndicator() {
   return (
     <Html position={[0, 1.05, 0]} center>
-      <div className="flex items-center gap-2 whitespace-nowrap rounded-xl border border-cyan-400/50 bg-slate-950/90 px-3.5 py-2 text-xs font-medium text-cyan-200 shadow-2xl backdrop-blur-md">
-        <span className="h-2.5 w-2.5 animate-ping rounded-full bg-cyan-400" />
+      <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200 shadow-2xl backdrop-blur-xl">
+        <span className="h-2 w-2 animate-ping rounded-full bg-amber-400" />
         <span>Carregando camada 3D...</span>
       </div>
     </Html>

@@ -8,26 +8,23 @@ export function CameraBar({ language, hasSelection, onPreset }) {
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 z-10 flex flex-col items-center gap-1.5 px-3 transition-all ${
+      className={`pointer-events-none fixed inset-x-0 z-10 flex justify-center px-3 transition-all ${
         hasSelection ? 'bottom-[46dvh] lg:bottom-4' : 'bottom-4'
       }`}
     >
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-slate-700/70 bg-slate-900/85 p-1 shadow-xl backdrop-blur-md">
+      <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/75 p-1 shadow-xl backdrop-blur-xl">
         {PRESETS.map((preset) => (
           <button
             key={preset}
             type="button"
             onClick={() => onPreset(preset)}
-            className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 hover:text-cyan-300"
+            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
           >
             {preset === 'reset' && <RotateCcw className="h-3 w-3" />}
             <span>{t.cameraPresets[preset]}</span>
           </button>
         ))}
       </div>
-
-      <p className="hidden text-[11px] text-slate-400/90 md:block">{t.controlsHintDesktop}</p>
-      <p className="text-[10px] text-slate-400/90 md:hidden">{t.controlsHintMobile}</p>
     </div>
   );
 }
