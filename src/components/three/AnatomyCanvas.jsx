@@ -44,8 +44,10 @@ function CameraRig({ command }) {
       ref={controlsRef}
       makeDefault
       target={DEFAULT_CAMERA_TARGET}
-      enableDamping
-      dampingFactor={0.08}
+      enableDamping={false}
+      rotateSpeed={1.05}
+      zoomSpeed={1.15}
+      panSpeed={1.0}
       minDistance={0.05}
       maxDistance={4.2}
       minPolarAngle={0.12}
