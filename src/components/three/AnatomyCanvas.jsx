@@ -1,6 +1,6 @@
 import { Html, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
@@ -8,6 +8,32 @@ import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
 
 const CAMERA_TRANSITION_MS = 650;
+
+function createStudioBackgroundTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(
+      size * 0.5,
+      size * 0.44,
+      size * 0.04,
+      size * 0.5,
+      size * 0.5,
+      size * 0.72,
+    );
+    grad.addColorStop(0, '#20242d');
+    grad.addColorStop(0.55, '#13161c');
+    grad.addColorStop(1, '#0a0b0f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function CameraRig({ command }) {
   const controlsRef = useRef(null);
@@ -39,7 +65,6 @@ function CameraRig({ command }) {
 
     const elapsed = performance.now() - anim.startTime;
     const t = Math.min(elapsed / CAMERA_TRANSITION_MS, 1);
-    // Ease-out cúbico para chegada suave sem teletransporte
     const eased = 1 - Math.pow(1 - t, 3);
 
     camera.position.lerpVectors(anim.startPos, anim.goalPos, eased);
@@ -58,9 +83,10 @@ function CameraRig({ command }) {
       ref={controlsRef}
       makeDefault
       target={DEFAULT_CAMERA_TARGET}
-      enableDamping={false}
-      rotateSpeed={1.05}
-      zoomSpeed={1.15}
+      enableDamping
+      dampingFactor={0.2}
+      rotateSpeed={1.0}
+      zoomSpeed={1.1}
       panSpeed={1.0}
       minDistance={0.05}
       maxDistance={4.2}
@@ -89,7 +115,7 @@ function FloatingLabel({ structure, activeLandmark, language, showLatinSubtitle 
       center
       style={{ pointerEvents: 'none', transform: 'translate3d(0, -18px, 0)' }}
     >
-      <div className="whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950/90 px-2.5 py-1.5 text-center shadow-xl backdrop-blur-md">
+      <div className="whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950/95 px-2.5 py-1.5 text-center shadow-xl">
         <p className="text-xs font-medium text-zinc-100">{primaryName}</p>
         {showLatin && <p className="text-[10px] italic text-zinc-400">{latinName}</p>}
       </div>
@@ -115,27 +141,32 @@ export function AnatomyCanvas({
   onSelectLandmark,
   onCatalogDiscovered,
 }) {
+  const studioBg = useMemo(() => createStudioBackgroundTexture(), []);
   const activeStructure = selectedId ? catalogById[selectedId] : undefined;
   const activeLandmark = activeLandmarkId
     ? landmarks.find((lm) => lm.id === activeLandmarkId)
     : undefined;
 
   return (
-    <div className="canvas-touch-area studio-backdrop relative h-full w-full">
+    <div className="canvas-touch-area relative h-full w-full bg-[#0d0f13]">
       <Canvas
         frameloop="demand"
         dpr={1}
-        gl={{ alpha: true, powerPreference: 'high-performance', antialias: true }}
-        camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
-        onCreated={({ raycaster }) => {
-          raycaster.firstHitOnly = true;
+        gl={{
+          alpha: false,
+          stencil: false,
+          powerPreference: 'high-performance',
+          antialias: true,
         }}
+        camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
         onPointerMissed={(e) => {
           if (e.type === 'click') {
             onSelect(null);
           }
         }}
       >
+        <primitive object={studioBg} attach="background" />
+
         {/* Iluminação neutra de estúdio médico */}
         <ambientLight intensity={0.62} />
         <hemisphereLight args={['#f4f4f5', '#18181b', 0.7]} />

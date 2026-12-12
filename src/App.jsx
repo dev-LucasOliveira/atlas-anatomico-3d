@@ -155,15 +155,15 @@ export function App() {
     const cam = getStructureCamera(structure);
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
-    setLayersOpen(false);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setLayersOpen(false);
+    }
   }, []);
 
   const handleCanvasSelect = useCallback((id) => {
     setSelectedId(id);
     setActiveLandmarkId(null);
-    if (!id) {
-      setIsolatedId(null);
-    }
+    setIsolatedId((prev) => (prev && id ? id : null));
   }, []);
 
   const handleSelectLandmark = useCallback((landmark) => {
@@ -237,7 +237,7 @@ export function App() {
 
       {noticeText && (
         <div className="pointer-events-none fixed inset-x-0 top-36 z-30 flex justify-center px-4 sm:top-28">
-          <div className="rounded-xl border border-amber-400/30 bg-zinc-900/95 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl backdrop-blur-xl">
+          <div className="rounded-xl border border-amber-400/30 bg-zinc-900/96 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl">
             {noticeText}
           </div>
         </div>

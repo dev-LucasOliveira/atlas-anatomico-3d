@@ -29,7 +29,7 @@ export function StructureDetailsPanel({
 
   return (
     <aside className="pointer-events-none fixed inset-x-3 bottom-3 z-20 lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-20 lg:w-84">
-      <div className="pointer-events-auto flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/88 shadow-2xl shadow-black/55 backdrop-blur-xl">
+      <div className="pointer-events-auto flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/96 shadow-2xl shadow-black/55">
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-2 border-b border-white/8 p-3.5">
           <div className="min-w-0 flex-1">

@@ -71,10 +71,10 @@ export function TopBar({
           type="button"
           onClick={onToggleLayers}
           aria-label={t.layersTitle}
-          className={`pointer-events-auto flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-lg backdrop-blur-xl transition ${
+          className={`pointer-events-auto flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-lg transition ${
             layersOpen
               ? 'border-white/30 bg-white text-zinc-950'
-              : 'border-white/10 bg-zinc-900/75 text-zinc-200 hover:border-white/20 hover:bg-zinc-800/85 hover:text-white'
+              : 'border-white/10 bg-zinc-900/94 text-zinc-200 hover:border-white/20 hover:bg-zinc-800 hover:text-white'
           }`}
         >
           <Layers className="h-3.5 w-3.5" />
@@ -83,7 +83,7 @@ export function TopBar({
 
         {/* Centro: barra de busca limpa */}
         <div className="pointer-events-auto relative order-3 w-full sm:order-2 sm:max-w-sm sm:flex-1 md:max-w-md">
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/75 px-4 py-2 shadow-lg backdrop-blur-xl transition focus-within:border-white/25 focus-within:bg-zinc-900/95">
+          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/94 px-4 py-2 shadow-lg transition focus-within:border-white/25 focus-within:bg-zinc-900">
             <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             <input
               ref={inputRef}
@@ -107,7 +107,7 @@ export function TopBar({
           </div>
 
           {focused && query.trim().length > 0 && (
-            <div className="custom-scrollbar absolute left-0 right-0 top-full mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/95 p-1.5 shadow-2xl backdrop-blur-xl">
+            <div className="custom-scrollbar absolute left-0 right-0 top-full mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/98 p-1.5 shadow-2xl">
               {results.length === 0 ? (
                 <p className="px-3 py-3 text-center text-xs text-zinc-400">{t.noResults}</p>
               ) : (
@@ -146,7 +146,7 @@ export function TopBar({
 
         {/* Direita: seletor de idioma compacto + botão discreto de informações/créditos */}
         <div className="pointer-events-auto order-2 flex items-center gap-1.5 sm:order-3">
-          <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/75 p-1 shadow-lg backdrop-blur-xl">
+          <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-lg">
             <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-zinc-400" />
             {['pt', 'en', 'la'].map((lang) => (
               <button
@@ -184,7 +184,7 @@ export function TopBar({
             onClick={onOpenInfo}
             title={t.infoModalTitle}
             aria-label={t.infoModalTitle}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-zinc-900/75 text-zinc-400 shadow-lg backdrop-blur-xl transition hover:border-white/20 hover:text-zinc-100"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-zinc-900/94 text-zinc-400 shadow-lg transition hover:border-white/20 hover:text-zinc-100"
           >
             <Info className="h-3.5 w-3.5" />
           </button>
@@ -193,7 +193,7 @@ export function TopBar({
 
       {/* 4 Seções Limpas: Ossos | Músculos | Vasos | Órgãos */}
       <div className="flex justify-center">
-        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-zinc-900/75 p-1 shadow-lg backdrop-blur-xl">
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-lg">
           {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
             const isSelected = activeSection === id;
             const isMissing = anyGlbLoaded && requiredGlb && !availableGlbs[requiredGlb];

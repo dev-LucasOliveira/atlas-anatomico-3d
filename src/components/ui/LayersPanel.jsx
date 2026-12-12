@@ -39,7 +39,7 @@ export function LayersPanel({
           : 'pointer-events-none -translate-x-5 opacity-0'
       }`}
     >
-      <div className="custom-scrollbar flex max-h-[calc(100dvh-9rem)] flex-col gap-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/82 p-3 shadow-2xl shadow-black/50 backdrop-blur-xl">
+      <div className="custom-scrollbar flex max-h-[calc(100dvh-9rem)] flex-col gap-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900/95 p-3 shadow-2xl shadow-black/50">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             {t.layersTitle}

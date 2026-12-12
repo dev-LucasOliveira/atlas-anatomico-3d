@@ -12,7 +12,7 @@ export function CameraBar({ language, hasSelection, onPreset }) {
         hasSelection ? 'bottom-[46dvh] lg:bottom-4' : 'bottom-4'
       }`}
     >
-      <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/75 p-1 shadow-xl backdrop-blur-xl">
+      <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/10 bg-zinc-900/94 p-1 shadow-xl">
         {PRESETS.map((preset) => (
           <button
             key={preset}

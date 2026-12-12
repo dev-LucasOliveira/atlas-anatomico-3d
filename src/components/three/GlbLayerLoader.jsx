@@ -2,16 +2,10 @@ import { Html, useGLTF } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { isFasciaOrBursa, resolveDynamicAnatomyEntry } from '../../utils/zAnatomyCatalog';
 
-if (!THREE.BufferGeometry.prototype.computeBoundsTree) {
-  THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
-  THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
-  THREE.Mesh.prototype.raycast = acceleratedRaycast;
-}
-
 const NOOP_RAYCAST = () => {};
+const DEFAULT_RAYCAST = THREE.Mesh.prototype.raycast;
 const MUSCLE_PALETTE = ['#b53a36', '#a83431', '#c14942', '#9e2e2c', '#ba423d'];
 
 function hashString(str) {
@@ -66,11 +60,7 @@ function getOrganColorByName(partName) {
   return '#b85d58';
 }
 
-/**
- * Converte os materiais pesados (MeshPhysicalMaterial com clearcoat/IOR/anisotropy)
- * para MeshPhongMaterial leve — reduzindo drasticamente o custo na GPU.
- */
-function buildLightweightMaterial(srcMat, system, partName, isMirrored) {
+function resolveMaterialSpec(srcMat, system, partName, isMirrored) {
   const matName = srcMat?.name ?? '';
   const isThinSheet = /fascia|ligament|capsule|cartilage|bursa|peritoneum|pleura/i.test(matName);
   const side = isThinSheet ? THREE.DoubleSide : isMirrored ? THREE.BackSide : THREE.FrontSide;
@@ -104,53 +94,51 @@ function buildLightweightMaterial(srcMat, system, partName, isMirrored) {
   }
 
   const baseOpacity = /fascia|peritoneum/i.test(matName) ? 0.3 : (srcMat?.opacity ?? 1);
-  const phong = new THREE.MeshPhongMaterial({
-    name: matName,
-    color,
-    emissive: new THREE.Color('#000000'),
-    emissiveIntensity: 0,
-    specular: new THREE.Color('#222222'),
-    shininess: system === 'vascular' ? 28 : system === 'skeletal' ? 18 : 14,
-    side,
-    transparent: baseOpacity < 0.99,
-    opacity: baseOpacity,
-    depthWrite: baseOpacity >= 0.99,
-  });
+  const shininess = system === 'vascular' ? 26 : system === 'skeletal' ? 16 : 12;
+  const hex = color.getHexString();
 
-  phong.userData.baseColorHex = color.getHex();
-  phong.userData.baseOpacity = baseOpacity;
-  return phong;
+  return {
+    key: `${system}:${hex}:${side}:${baseOpacity.toFixed(2)}`,
+    color,
+    side,
+    baseOpacity,
+    shininess,
+  };
 }
 
-function updateMeshAppearance(mesh, partId, selectedId, isolatedId, layerOpacity) {
-  const isSelected = partId === selectedId;
-  const isDimmed = isolatedId !== null && partId !== isolatedId;
-  const effectiveOpacity = isDimmed ? Math.min(layerOpacity, 0.12) : layerOpacity;
+/**
+ * Reutiliza materiais idênticos entre centenas de malhas da mesma camada
+ * (reduzindo centenas de trocas de material na GPU para ~10–15 materiais por camada).
+ */
+function getPooledMaterial(pool, srcMat, system, partName, isMirrored) {
+  const spec = resolveMaterialSpec(srcMat, system, partName, isMirrored);
+  const existing = pool.get(spec.key);
+  if (existing) return existing;
 
-  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  for (const mat of materials) {
-    if (!mat || !mat.emissive) continue;
-    if (mat.userData.baseColorHex !== undefined) {
-      mat.color.setHex(mat.userData.baseColorHex);
-    }
-    const finalOpacity = effectiveOpacity * (mat.userData.baseOpacity ?? 1);
-    const nextTransparent = finalOpacity < 0.99;
+  const mat = new THREE.MeshPhongMaterial({
+    color: spec.color,
+    emissive: new THREE.Color('#000000'),
+    emissiveIntensity: 0,
+    specular: new THREE.Color('#1f1f1f'),
+    shininess: spec.shininess,
+    side: spec.side,
+    transparent: spec.baseOpacity < 0.99,
+    opacity: spec.baseOpacity,
+    depthWrite: spec.baseOpacity >= 0.99,
+  });
+  mat.userData.baseOpacity = spec.baseOpacity;
+  pool.set(spec.key, mat);
+  return mat;
+}
 
-    if (mat.transparent !== nextTransparent) {
-      mat.transparent = nextTransparent;
-      mat.needsUpdate = true;
-    }
-    mat.opacity = finalOpacity;
-    mat.depthWrite = !nextTransparent;
-
-    if (isSelected) {
-      mat.emissive.set('#d97706');
-      mat.emissiveIntensity = 0.55;
-    } else {
-      mat.emissive.set('#000000');
-      mat.emissiveIntensity = 0;
-    }
-  }
+function createHighlightedClone(baseMat) {
+  const highlighted = baseMat.clone();
+  highlighted.emissive.set('#d97706');
+  highlighted.emissiveIntensity = 0.55;
+  highlighted.transparent = false;
+  highlighted.opacity = 1;
+  highlighted.depthWrite = true;
+  return highlighted;
 }
 
 function GlbScene({
@@ -166,10 +154,11 @@ function GlbScene({
   const gltf = useGLTF(url, '/draco/');
   const invalidate = useThree((state) => state.invalidate);
 
-  const { clonedScene, discoveredStructures, meshesByPartId } = useMemo(() => {
+  const { clonedScene, discoveredStructures, meshesByPartId, materialPool } = useMemo(() => {
     const clone = gltf.scene.clone(true);
     clone.updateMatrixWorld(true);
 
+    const pool = new Map();
     const structuresMap = new Map();
     const partMeshesMap = new Map();
     const box = new THREE.Box3();
@@ -177,6 +166,7 @@ function GlbScene({
     const size = new THREE.Vector3();
 
     clone.traverse((obj) => {
+      obj.matrixAutoUpdate = false;
       if (!(obj instanceof THREE.Mesh)) return;
 
       const rawObjName = getOriginalNodeName(obj);
@@ -187,19 +177,17 @@ function GlbScene({
         return;
       }
 
-      if (obj.geometry && !obj.geometry.boundsTree) {
-        obj.geometry.computeBoundsTree();
-      }
-
       const partId = resolvePartId(obj, clone);
       if (!partId) return;
 
       const isMirrored = obj.matrixWorld.determinant() < 0;
 
       if (obj.material) {
-        obj.material = Array.isArray(obj.material)
-          ? obj.material.map((m) => buildLightweightMaterial(m, system, partId, isMirrored))
-          : buildLightweightMaterial(obj.material, system, partId, isMirrored);
+        const assigned = Array.isArray(obj.material)
+          ? obj.material.map((m) => getPooledMaterial(pool, m, system, partId, isMirrored))
+          : getPooledMaterial(pool, obj.material, system, partId, isMirrored);
+        obj.material = assigned;
+        obj.userData.pooledMaterial = assigned;
       }
 
       const list = partMeshesMap.get(partId);
@@ -235,6 +223,7 @@ function GlbScene({
       clonedScene: clone,
       discoveredStructures: Array.from(structuresMap.values()),
       meshesByPartId: partMeshesMap,
+      materialPool: pool,
     };
   }, [gltf.scene, system]);
 
@@ -242,48 +231,73 @@ function GlbScene({
     onCatalogDiscovered?.(system, discoveredStructures);
   }, [discoveredStructures, onCatalogDiscovered, system]);
 
-  const prevBatchRef = useRef({ opacity: null, isolatedId: undefined, showFascia: null });
-  const prevSelectedRef = useRef(null);
-
+  // Atualiza opacidade/isolamento direto nos poucos materiais compartilhados do pool
   useEffect(() => {
-    const batchChanged =
-      prevBatchRef.current.opacity !== layer.opacity ||
-      prevBatchRef.current.isolatedId !== isolatedId ||
-      prevBatchRef.current.showFascia !== showFascia;
+    const isLayerDimmed = isolatedId !== null;
+    const effectiveOpacity = isLayerDimmed ? Math.min(layer.opacity, 0.12) : layer.opacity;
 
-    if (batchChanged) {
-      for (const [partId, meshes] of meshesByPartId.entries()) {
-        const hiddenFascia =
-          (system === 'muscular' || system === 'organs') && !showFascia && isFasciaOrBursa(partId);
-        for (const mesh of meshes) {
-          mesh.visible = !hiddenFascia;
-          mesh.layers.set(hiddenFascia ? 1 : 0);
-          mesh.raycast = hiddenFascia ? NOOP_RAYCAST : acceleratedRaycast;
-          if (!hiddenFascia) {
-            updateMeshAppearance(mesh, partId, selectedId, isolatedId, layer.opacity);
+    for (const mat of materialPool.values()) {
+      const finalOpacity = effectiveOpacity * (mat.userData.baseOpacity ?? 1);
+      const nextTransparent = finalOpacity < 0.99;
+      if (mat.transparent !== nextTransparent) {
+        mat.transparent = nextTransparent;
+        mat.needsUpdate = true;
+      }
+      mat.opacity = finalOpacity;
+      mat.depthWrite = !nextTransparent;
+    }
+
+    for (const [partId, meshes] of meshesByPartId.entries()) {
+      const hiddenFascia =
+        (system === 'muscular' || system === 'organs') && !showFascia && isFasciaOrBursa(partId);
+      for (const mesh of meshes) {
+        mesh.visible = !hiddenFascia;
+        mesh.layers.set(hiddenFascia ? 1 : 0);
+        mesh.raycast = hiddenFascia ? NOOP_RAYCAST : DEFAULT_RAYCAST;
+      }
+    }
+
+    invalidate();
+  }, [invalidate, isolatedId, layer.opacity, layer.visible, materialPool, meshesByPartId, showFascia, system]);
+
+  // Destaca apenas a única estrutura selecionada com um clone temporário de material
+  const prevSelectedMeshesRef = useRef([]);
+  useEffect(() => {
+    const restorePrevious = () => {
+      for (const mesh of prevSelectedMeshesRef.current) {
+        const currentMat = mesh.material;
+        const pooledMat = mesh.userData.pooledMaterial;
+        if (pooledMat && currentMat !== pooledMat) {
+          mesh.material = pooledMat;
+          if (Array.isArray(currentMat)) {
+            currentMat.forEach((m) => m.dispose());
+          } else {
+            currentMat?.dispose();
           }
         }
       }
-      prevBatchRef.current = { opacity: layer.opacity, isolatedId, showFascia };
-      prevSelectedRef.current = selectedId;
-      invalidate();
-      return;
-    }
+      prevSelectedMeshesRef.current = [];
+    };
 
-    const idsToRefresh = new Set([prevSelectedRef.current, selectedId]);
-    for (const partId of idsToRefresh) {
-      if (!partId) continue;
-      const meshes = meshesByPartId.get(partId);
-      if (!meshes) continue;
-      for (const mesh of meshes) {
-        if (!mesh.visible) continue;
-        updateMeshAppearance(mesh, partId, selectedId, isolatedId, layer.opacity);
+    restorePrevious();
+
+    if (selectedId) {
+      const selectedMeshes = meshesByPartId.get(selectedId);
+      if (selectedMeshes) {
+        for (const mesh of selectedMeshes) {
+          const base = mesh.userData.pooledMaterial;
+          if (!base) continue;
+          mesh.material = Array.isArray(base)
+            ? base.map((m) => createHighlightedClone(m))
+            : createHighlightedClone(base);
+          prevSelectedMeshesRef.current.push(mesh);
+        }
       }
     }
 
-    prevSelectedRef.current = selectedId;
     invalidate();
-  }, [invalidate, isolatedId, layer.opacity, layer.visible, meshesByPartId, selectedId, showFascia, system]);
+    return restorePrevious;
+  }, [invalidate, isolatedId, meshesByPartId, selectedId]);
 
   if (!layer.visible) return null;
 
@@ -319,7 +333,7 @@ class GlbErrorBoundary extends Component {
 function LoadingIndicator() {
   return (
     <Html position={[0, 1.05, 0]} center>
-      <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-zinc-900/90 px-4 py-2 text-xs font-medium text-zinc-200 shadow-2xl backdrop-blur-xl">
+      <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 shadow-2xl">
         <span className="h-2 w-2 animate-ping rounded-full bg-amber-400" />
         <span>Carregando camada 3D...</span>
       </div>
