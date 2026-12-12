@@ -29,8 +29,6 @@ function getOriginalNodeName(node) {
 function resolvePartId(object, sceneRoot) {
   if (!object) return null;
 
-  // Para malhas multi-primitivas (ex.: ventre muscular + tendão), o GLTFLoader cria um Group pai
-  // com o nome anatômico original em userData.name.
   const parent = object.parent;
   if (parent && parent !== sceneRoot && parent.type === 'Group') {
     const parentName = getOriginalNodeName(parent);
@@ -68,80 +66,70 @@ function getOrganColorByName(partName) {
   return '#b85d58';
 }
 
-function normalizeZAnatomyMaterial(mat, system, meshName, isMirrored) {
-  const cloned = mat.clone();
-  const matName = cloned.name ?? '';
+/**
+ * Converte os materiais pesados (MeshPhysicalMaterial com clearcoat/IOR/anisotropy)
+ * para MeshPhongMaterial leve — reduzindo drasticamente o custo na GPU.
+ */
+function buildLightweightMaterial(srcMat, system, partName, isMirrored) {
+  const matName = srcMat?.name ?? '';
   const isThinSheet = /fascia|ligament|capsule|cartilage|bursa|peritoneum|pleura/i.test(matName);
+  const side = isThinSheet ? THREE.DoubleSide : isMirrored ? THREE.BackSide : THREE.FrontSide;
 
-  // Evita desenhar os dois lados de cada malha sólida (corta 50% do overdraw na GPU),
-  // compensando a escala negativa das peças esquerdas (.l) com BackSide.
-  cloned.side = isThinSheet
-    ? THREE.DoubleSide
-    : isMirrored
-      ? THREE.BackSide
-      : THREE.FrontSide;
-  cloned.emissive.set('#000000');
-  cloned.emissiveIntensity = 0;
+  const color = srcMat?.color ? srcMat.color.clone() : new THREE.Color('#cccccc');
+  const metalness = srcMat?.metalness ?? 0;
 
   if (system === 'skeletal') {
-    if (/^bone/i.test(matName) || cloned.metalness > 0.25) {
-      cloned.color.set('#ebe2d0');
-      cloned.metalness = 0.04;
-      cloned.roughness = 0.62;
-    } else {
-      cloned.metalness = Math.min(cloned.metalness, 0.08);
+    if (/^bone/i.test(matName) || metalness > 0.25) {
+      color.set('#ebe2d0');
     }
   } else if (system === 'muscular') {
     const isMuscleShader =
       !/tendon|cartilage|ligament|fascia|bursa|capsule/i.test(matName) &&
-      (cloned.metalness > 0.2 ||
-        (cloned.color.r > 0.85 && cloned.color.g > 0.85 && cloned.color.b > 0.85));
+      (metalness > 0.2 || (color.r > 0.85 && color.g > 0.85 && color.b > 0.85));
 
     if (isMuscleShader) {
-      const baseKey = (meshName ?? '').replace(/\.[lr]$/, '');
-      const tint = MUSCLE_PALETTE[hashString(baseKey) % MUSCLE_PALETTE.length];
-      cloned.color.set(tint);
-      cloned.metalness = 0.04;
-      cloned.roughness = 0.5;
+      const baseKey = (partName ?? '').replace(/\.[lr]$/, '');
+      color.set(MUSCLE_PALETTE[hashString(baseKey) % MUSCLE_PALETTE.length]);
     } else if (/tendon/i.test(matName)) {
-      cloned.color.set('#e8d4cf');
-      cloned.metalness = 0.03;
-      cloned.roughness = 0.55;
-    } else {
-      cloned.metalness = 0.04;
-      cloned.roughness = Math.max(cloned.roughness, 0.35);
+      color.set('#e8d4cf');
     }
   } else if (system === 'vascular') {
-    if (cloned.metalness > 0.25) {
-      cloned.color.set('#9e2a2f');
-      cloned.metalness = 0.05;
-      cloned.roughness = 0.42;
-    } else {
-      cloned.metalness = 0.05;
-      cloned.roughness = 0.36;
+    if (metalness > 0.25) {
+      color.set('#9e2a2f');
     }
   } else if (system === 'organs') {
     if (/^organ/i.test(matName) || /^bronchi/i.test(matName)) {
-      cloned.color.set(getOrganColorByName(meshName));
+      color.set(getOrganColorByName(partName));
     }
-    cloned.metalness = 0.04;
-    cloned.roughness = 0.44;
   }
 
-  cloned.userData.baseColorHex = cloned.color.getHex();
-  cloned.userData.baseOpacity = /fascia|peritoneum/i.test(matName) ? 0.3 : (cloned.opacity ?? 1);
-  return cloned;
+  const baseOpacity = /fascia|peritoneum/i.test(matName) ? 0.3 : (srcMat?.opacity ?? 1);
+  const phong = new THREE.MeshPhongMaterial({
+    name: matName,
+    color,
+    emissive: new THREE.Color('#000000'),
+    emissiveIntensity: 0,
+    specular: new THREE.Color('#222222'),
+    shininess: system === 'vascular' ? 28 : system === 'skeletal' ? 18 : 14,
+    side,
+    transparent: baseOpacity < 0.99,
+    opacity: baseOpacity,
+    depthWrite: baseOpacity >= 0.99,
+  });
+
+  phong.userData.baseColorHex = color.getHex();
+  phong.userData.baseOpacity = baseOpacity;
+  return phong;
 }
 
-function updateMeshAppearance(mesh, partId, selectedId, hoveredId, isolatedId, layerOpacity) {
+function updateMeshAppearance(mesh, partId, selectedId, isolatedId, layerOpacity) {
   const isSelected = partId === selectedId;
-  const isHovered = partId === hoveredId;
   const isDimmed = isolatedId !== null && partId !== isolatedId;
   const effectiveOpacity = isDimmed ? Math.min(layerOpacity, 0.12) : layerOpacity;
 
   const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   for (const mat of materials) {
-    if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+    if (!mat || !mat.emissive) continue;
     if (mat.userData.baseColorHex !== undefined) {
       mat.color.setHex(mat.userData.baseColorHex);
     }
@@ -158,9 +146,6 @@ function updateMeshAppearance(mesh, partId, selectedId, hoveredId, isolatedId, l
     if (isSelected) {
       mat.emissive.set('#06b6d4');
       mat.emissiveIntensity = 0.6;
-    } else if (isHovered && !isDimmed) {
-      mat.emissive.set('#38bdf8');
-      mat.emissiveIntensity = 0.35;
     } else {
       mat.emissive.set('#000000');
       mat.emissiveIntensity = 0;
@@ -174,11 +159,8 @@ function GlbScene({
   layer,
   showFascia,
   selectedId,
-  hoveredId,
   isolatedId,
-  isOrbitingRef,
   onSelect,
-  onHover,
   onCatalogDiscovered,
 }) {
   const gltf = useGLTF(url, '/draco/');
@@ -216,8 +198,8 @@ function GlbScene({
 
       if (obj.material) {
         obj.material = Array.isArray(obj.material)
-          ? obj.material.map((m) => normalizeZAnatomyMaterial(m, system, partId, isMirrored))
-          : normalizeZAnatomyMaterial(obj.material, system, partId, isMirrored);
+          ? obj.material.map((m) => buildLightweightMaterial(m, system, partId, isMirrored))
+          : buildLightweightMaterial(obj.material, system, partId, isMirrored);
       }
 
       const list = partMeshesMap.get(partId);
@@ -261,7 +243,7 @@ function GlbScene({
   }, [discoveredStructures, onCatalogDiscovered, system]);
 
   const prevBatchRef = useRef({ opacity: null, isolatedId: undefined, showFascia: null });
-  const prevHighlightRef = useRef({ selectedId: null, hoveredId: null });
+  const prevSelectedRef = useRef(null);
 
   useEffect(() => {
     const batchChanged =
@@ -278,36 +260,30 @@ function GlbScene({
           mesh.layers.set(hiddenFascia ? 1 : 0);
           mesh.raycast = hiddenFascia ? NOOP_RAYCAST : acceleratedRaycast;
           if (!hiddenFascia) {
-            updateMeshAppearance(mesh, partId, selectedId, hoveredId, isolatedId, layer.opacity);
+            updateMeshAppearance(mesh, partId, selectedId, isolatedId, layer.opacity);
           }
         }
       }
       prevBatchRef.current = { opacity: layer.opacity, isolatedId, showFascia };
-      prevHighlightRef.current = { selectedId, hoveredId };
+      prevSelectedRef.current = selectedId;
       invalidate();
       return;
     }
 
-    const idsToRefresh = new Set([
-      prevHighlightRef.current.selectedId,
-      prevHighlightRef.current.hoveredId,
-      selectedId,
-      hoveredId,
-    ]);
-
+    const idsToRefresh = new Set([prevSelectedRef.current, selectedId]);
     for (const partId of idsToRefresh) {
       if (!partId) continue;
       const meshes = meshesByPartId.get(partId);
       if (!meshes) continue;
       for (const mesh of meshes) {
         if (!mesh.visible) continue;
-        updateMeshAppearance(mesh, partId, selectedId, hoveredId, isolatedId, layer.opacity);
+        updateMeshAppearance(mesh, partId, selectedId, isolatedId, layer.opacity);
       }
     }
 
-    prevHighlightRef.current = { selectedId, hoveredId };
+    prevSelectedRef.current = selectedId;
     invalidate();
-  }, [hoveredId, invalidate, isolatedId, layer.opacity, layer.visible, meshesByPartId, selectedId, showFascia, system]);
+  }, [invalidate, isolatedId, layer.opacity, layer.visible, meshesByPartId, selectedId, showFascia, system]);
 
   if (!layer.visible) return null;
 
@@ -319,19 +295,6 @@ function GlbScene({
         e.stopPropagation();
         const id = resolvePartId(e.object, clonedScene);
         if (id) onSelect(id);
-      }}
-      onPointerOver={(e) => {
-        if (isOrbitingRef?.current) return;
-        e.stopPropagation();
-        const id = resolvePartId(e.object, clonedScene);
-        if (id) {
-          onHover(id);
-          document.body.style.cursor = 'pointer';
-        }
-      }}
-      onPointerOut={() => {
-        onHover(null);
-        document.body.style.cursor = 'auto';
       }}
     />
   );

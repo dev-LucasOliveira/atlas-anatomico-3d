@@ -1,13 +1,13 @@
 import { Html, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
 import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
 
-function CameraRig({ command, isOrbitingRef }) {
+function CameraRig({ command }) {
   const controlsRef = useRef(null);
   const { camera, invalidate } = useThree();
   const isAnimating = useRef(false);
@@ -56,10 +56,6 @@ function CameraRig({ command, isOrbitingRef }) {
       }}
       onStart={() => {
         isAnimating.current = false;
-        isOrbitingRef.current = true;
-      }}
-      onEnd={() => {
-        isOrbitingRef.current = false;
       }}
     />
   );
@@ -103,21 +99,16 @@ export function AnatomyCanvas({
   onSelectLandmark,
   onCatalogDiscovered,
 }) {
-  // Mantém o estado de hover isolado aqui para não re-renderizar painéis da UI ao mover o mouse
-  const [hoveredId, setHoveredId] = useState(null);
-  const activeLabelId = hoveredId ?? selectedId;
-  const activeStructure = activeLabelId ? catalogById[activeLabelId] : undefined;
-  const activeLandmark =
-    !hoveredId && activeLandmarkId
-      ? landmarks.find((lm) => lm.id === activeLandmarkId)
-      : undefined;
-  const isOrbitingRef = useRef(false);
+  const activeStructure = selectedId ? catalogById[selectedId] : undefined;
+  const activeLandmark = activeLandmarkId
+    ? landmarks.find((lm) => lm.id === activeLandmarkId)
+    : undefined;
 
   return (
     <div className="canvas-touch-area relative h-full w-full">
       <Canvas
         frameloop="demand"
-        dpr={[1, 1.25]}
+        dpr={1}
         gl={{ powerPreference: 'high-performance', antialias: true }}
         camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
         onCreated={({ raycaster }) => {
@@ -132,11 +123,11 @@ export function AnatomyCanvas({
         <color attach="background" args={['#060d1c']} />
         <fog attach="fog" args={['#060d1c', 5.5, 12]} />
 
-        {/* Iluminação leve de estúdio médico (sem custo de shadow map por quadro) */}
-        <ambientLight intensity={0.65} />
-        <hemisphereLight args={['#dbeafe', '#0f172a', 0.75]} />
-        <directionalLight position={[2.5, 3.5, 3]} intensity={1.3} />
-        <directionalLight position={[-2.5, 2, -2]} intensity={0.65} color="#7dd3fc" />
+        {/* Iluminação leve de estúdio médico */}
+        <ambientLight intensity={0.6} />
+        <hemisphereLight args={['#dbeafe', '#0f172a', 0.7]} />
+        <directionalLight position={[2.5, 3.5, 3]} intensity={1.15} />
+        <directionalLight position={[-2.5, 2, -2]} intensity={0.55} color="#7dd3fc" />
 
         {/* Base de referência abaixo dos pés */}
         <group position={[0, 0.02, 0]}>
@@ -160,11 +151,8 @@ export function AnatomyCanvas({
               layer={layers[system]}
               showFascia={showFascia}
               selectedId={selectedId}
-              hoveredId={hoveredId}
               isolatedId={isolatedId}
-              isOrbitingRef={isOrbitingRef}
               onSelect={(id) => onSelect(id)}
-              onHover={setHoveredId}
               onCatalogDiscovered={onCatalogDiscovered}
             />
           ) : null,
@@ -188,7 +176,7 @@ export function AnatomyCanvas({
           />
         )}
 
-        <CameraRig command={cameraCommand} isOrbitingRef={isOrbitingRef} />
+        <CameraRig command={cameraCommand} />
       </Canvas>
     </div>
   );
