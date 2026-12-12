@@ -14,7 +14,8 @@ export const translations = {
     relatedStructuresLabel: 'Estruturas Relacionadas',
     latinNameLabel: 'Latim',
     showLatinSublabel: 'Exibir termo em Latim',
-    controlsHintDesktop: 'Arraste para girar · Scroll para zoom · Botão direito para mover',
+    controlsHintDesktop:
+      'Arraste para girar · Scroll/Pinça dá zoom onde o cursor aponta · Botão direito, Shift+arrastar ou WASD/Setas movem a câmera',
     controlsHintMobile: '1 dedo gira · 2 dedos zoom/mover · Toque para inspecionar',
     infoModalTitle: 'Sobre & Controles',
     controlsSectionTitle: 'Navegação 3D',
