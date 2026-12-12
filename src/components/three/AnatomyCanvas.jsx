@@ -8,6 +8,10 @@ import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
 
 const CAMERA_TRANSITION_MS = 650;
+// Pausa entre eventos de scroll que separa um gesto do seguinte
+const WHEEL_GESTURE_GAP_MS = 160;
+const MIN_DISTANCE = 0.05;
+const MAX_DISTANCE = 4.2;
 
 function createStudioBackgroundTexture() {
   const size = 256;
@@ -80,6 +84,12 @@ function CameraRig({ command }) {
       target.z = THREE.MathUtils.clamp(target.z, -1.2, 1.2);
     };
 
+    // O listener fica no contêiner para cobrir também os marcadores HTML sobre o canvas
+    const wheelTarget = domElement.closest('.canvas-touch-area') ?? domElement;
+    let wheelIsPan = false;
+    let lastWheelTime = -Infinity;
+    let pinchStartDist = null;
+
     const handleWheel = (event) => {
       const controls = controlsRef.current;
       if (!controls) return;
@@ -94,8 +104,15 @@ function CameraRig({ command }) {
       offset.subVectors(camera.position, controls.target);
       const curDist = offset.length();
 
-      // Shift + Scroll ou gesto horizontal dominante no trackpad -> pan livre em tela
-      if (event.shiftKey || (!event.ctrlKey && Math.abs(dx) > Math.abs(dy) * 1.2 && Math.abs(dx) > 1)) {
+      // O modo (pan ou zoom) é decidido no início do gesto e mantido até ele acabar,
+      // para o trackpad não alternar entre os dois no meio do movimento
+      if (event.timeStamp - lastWheelTime > WHEEL_GESTURE_GAP_MS) {
+        wheelIsPan = Math.abs(dx) > Math.abs(dy) * 1.2 && Math.abs(dx) > 1;
+      }
+      lastWheelTime = event.timeStamp;
+
+      // Shift + Scroll ou gesto horizontal no trackpad -> pan livre em tela (ctrlKey = pinça)
+      if (event.shiftKey || (!event.ctrlKey && wheelIsPan)) {
         const panScale = (curDist * 0.0014);
         rightVec.setFromMatrixColumn(camera.matrixWorld, 0);
         upVec.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -120,7 +137,7 @@ function CameraRig({ command }) {
       const sensitivity = event.ctrlKey ? 0.008 : 0.0022;
       const clampedY = THREE.MathUtils.clamp(dy, -140, 140);
       const zoomFactor = Math.exp(clampedY * sensitivity);
-      const nextDist = THREE.MathUtils.clamp(curDist * zoomFactor, 0.05, 4.2);
+      const nextDist = THREE.MathUtils.clamp(curDist * zoomFactor, MIN_DISTANCE, MAX_DISTANCE);
       const ratio = nextDist / (curDist || 1);
 
       if (Math.abs(ratio - 1) < 1e-4) return;
@@ -148,7 +165,39 @@ function CameraRig({ command }) {
       invalidate();
     };
 
+    // Safari no macOS envia a pinça como eventos de gesto, não como wheel com ctrlKey.
+    // Em telas de toque o OrbitControls já trata a pinça.
+    const handleGestureStart = (event) => {
+      event.preventDefault();
+      const controls = controlsRef.current;
+      if (!controls || navigator.maxTouchPoints > 0) return;
+      animRef.current.active = false;
+      pinchStartDist = camera.position.distanceTo(controls.target);
+    };
+
+    const handleGestureChange = (event) => {
+      event.preventDefault();
+      const controls = controlsRef.current;
+      if (!controls || pinchStartDist === null || !(event.scale > 0)) return;
+      const nextDist = THREE.MathUtils.clamp(
+        pinchStartDist / event.scale,
+        MIN_DISTANCE,
+        MAX_DISTANCE,
+      );
+      offset.subVectors(camera.position, controls.target).setLength(nextDist);
+      camera.position.copy(controls.target).add(offset);
+      controls.update();
+      invalidate();
+    };
+
+    const handleGestureEnd = (event) => {
+      event.preventDefault();
+      pinchStartDist = null;
+    };
+
     const handleKeyDown = (event) => {
+      // Não intercepta atalhos do navegador (Cmd/Ctrl + A, S, D, W...)
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const tag = event.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || event.target?.isContentEditable) return;
 
@@ -184,10 +233,16 @@ function CameraRig({ command }) {
       invalidate();
     };
 
-    domElement.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+    wheelTarget.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+    wheelTarget.addEventListener('gesturestart', handleGestureStart);
+    wheelTarget.addEventListener('gesturechange', handleGestureChange);
+    wheelTarget.addEventListener('gestureend', handleGestureEnd);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      domElement.removeEventListener('wheel', handleWheel, { capture: true });
+      wheelTarget.removeEventListener('wheel', handleWheel, { capture: true });
+      wheelTarget.removeEventListener('gesturestart', handleGestureStart);
+      wheelTarget.removeEventListener('gesturechange', handleGestureChange);
+      wheelTarget.removeEventListener('gestureend', handleGestureEnd);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [camera, gl, invalidate]);
@@ -223,8 +278,8 @@ function CameraRig({ command }) {
       screenSpacePanning
       rotateSpeed={0.95}
       panSpeed={1.25}
-      minDistance={0.05}
-      maxDistance={4.2}
+      minDistance={MIN_DISTANCE}
+      maxDistance={MAX_DISTANCE}
       minPolarAngle={0.08}
       maxPolarAngle={Math.PI - 0.08}
       mouseButtons={{
