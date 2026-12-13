@@ -14,6 +14,7 @@ import { useStructureIndex } from './hooks/useStructureIndex';
 import { translations } from './i18n/translations';
 import {
   getExplodedStructureCamera,
+  getLandmarkCamera,
   getPresetCamera,
   getQuizHintCamera,
   getStructureCamera,
@@ -400,30 +401,22 @@ export function App() {
     return () => clearTimeout(timer);
   }, [quizConfig.mode, quizFeedback, quizTarget, quizWrongId]);
 
-  const handleSelectLandmark = useCallback((landmark) => {
-    setShowLandmarks(true);
-    setActiveLandmarkId((prev) => (prev === landmark.id ? null : landmark.id));
-    const [lx, ly, lz] = landmark.position;
-    let camPos;
-    if (landmark.dir) {
-      const [dx, dy, dz] = landmark.dir;
-      const dist = landmark.camDist ?? 0.22;
-      const len = Math.hypot(dx, dy + 0.16, dz) || 1;
-      camPos = [
-        lx + ((dx / len) * dist),
-        ly + (((dy + 0.16) / len) * dist),
-        lz + ((dz / len) * dist),
-      ];
-    } else {
-      camPos = [lx + (lx >= 0 ? 0.14 : -0.14), ly + 0.05, lz + 0.28];
-    }
-    cameraSeq.current += 1;
-    setCameraCommand({
-      id: cameraSeq.current,
-      target: [lx, ly, lz],
-      position: camPos,
-    });
-  }, []);
+  const handleSelectLandmark = useCallback(
+    (landmark) => {
+      setShowLandmarks(true);
+      setActiveLandmarkId((prev) => (prev === landmark.id ? null : landmark.id));
+      const isSelectedExploded =
+        Boolean(selectedStructure?.explodeOffset) &&
+        explodeSystem === selectedStructure.system &&
+        (explodeMode === 'all' ||
+          (explodeMode === 'selected' && explodeTargetId === selectedStructure.id));
+      const offset = isSelectedExploded ? selectedStructure.explodeOffset : [0, 0, 0];
+      const cam = getLandmarkCamera(landmark, offset);
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    },
+    [explodeMode, explodeSystem, explodeTargetId, selectedStructure],
+  );
 
   const handleCameraPreset = useCallback((preset) => {
     const cam = getPresetCamera(preset);

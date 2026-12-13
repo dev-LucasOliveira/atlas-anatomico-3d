@@ -80,9 +80,9 @@ function CameraRig({ command }) {
     const upVec = new THREE.Vector3();
 
     const clampTarget = (target) => {
-      target.x = THREE.MathUtils.clamp(target.x, -1.2, 1.2);
-      target.y = THREE.MathUtils.clamp(target.y, -0.1, 2.05);
-      target.z = THREE.MathUtils.clamp(target.z, -1.2, 1.2);
+      target.x = THREE.MathUtils.clamp(target.x, -1.6, 1.6);
+      target.y = THREE.MathUtils.clamp(target.y, -0.3, 2.3);
+      target.z = THREE.MathUtils.clamp(target.z, -1.6, 1.6);
     };
 
     // O listener fica no contêiner para cobrir também os marcadores HTML sobre o canvas
