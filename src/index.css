@@ -9,6 +9,7 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     background-color: #0d0f13;
     color: #f4f4f5;
   }
@@ -19,13 +20,16 @@
   background: radial-gradient(circle at 50% 44%, #20242d 0%, #13161c 52%, #0a0b0f 100%);
 }
 
-/* Garante que gestos de pinça e rotação na cena 3D não disparem scroll ou zoom da página no celular */
+/* Garante que gestos de pinça, pan 2 dedos e rotação na cena 3D não disparem voltar/avançar ou zoom da página */
 .canvas-touch-area {
   touch-action: none;
+  overscroll-behavior: none;
 }
 
 .canvas-touch-area canvas {
   cursor: grab;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .canvas-touch-area canvas:active {

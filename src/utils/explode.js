@@ -3,6 +3,103 @@ const MAX_HEAD_EXTRA_Y = 0.08;
 export const LAYER_SPACING_X = 0.72;
 export const DEFAULT_EXPLODE_INTENSITY = 0.5;
 
+export const DEFAULT_BODY_BOUNDS = {
+  min: [-0.26, 0.02, -0.14],
+  max: [0.26, 1.78, 0.14],
+};
+
+/**
+ * Calcula a caixa delimitadora (min/max) que engloba uma lista de estruturas.
+ */
+export function computeCombinedBounds(entries) {
+  const list = Array.from(entries ?? []).filter(Boolean);
+  if (list.length === 0) return null;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
+
+  for (const entry of list) {
+    const bMin = entry.bounds?.min ?? entry.focusTarget;
+    const bMax = entry.bounds?.max ?? entry.focusTarget;
+    if (!Array.isArray(bMin) || !Array.isArray(bMax)) continue;
+    if (bMin[0] < minX) minX = bMin[0];
+    if (bMin[1] < minY) minY = bMin[1];
+    if (bMin[2] < minZ) minZ = bMin[2];
+    if (bMax[0] > maxX) maxX = bMax[0];
+    if (bMax[1] > maxY) maxY = bMax[1];
+    if (bMax[2] > maxZ) maxZ = bMax[2];
+  }
+
+  if (!Number.isFinite(minX)) return null;
+  return {
+    min: [minX, minY, minZ],
+    max: [maxX, maxY, maxZ],
+  };
+}
+
+/**
+ * Calcula o vetor de deslocamento em World Space para extrair completamente
+ * uma peça (ou grupo de peças juntas) para fora do volume do corpo.
+ *
+ * - Lateral (|dx| > 8% da largura do corpo): puxa lateralmente para esse mesmo lado
+ *   ultrapassando a borda externa do bodyBox + metade da largura da seleção + margem visual (~18%).
+ * - Linha média: puxa para frente (+Z) ou para trás (-Z, se posterior) ultrapassando
+ *   a profundidade do bodyBox + margem visual, com leve componente lateral para não
+ *   ficar colada na linha de visão da câmera.
+ */
+export function computeDetachWorldOffset({ bodyBox, selectionBox, isPosterior = false } = {}) {
+  const body = bodyBox?.min && bodyBox?.max ? bodyBox : DEFAULT_BODY_BOUNDS;
+  if (!selectionBox?.min || !selectionBox?.max) return [0, 0, 0];
+
+  const bodyMinX = body.min[0];
+  const bodyMaxX = body.max[0];
+  const bodyMinZ = body.min[2];
+  const bodyMaxZ = body.max[2];
+  const bodyCenterX = (bodyMinX + bodyMaxX) * 0.5;
+  const bodyCenterZ = (bodyMinZ + bodyMaxZ) * 0.5;
+  const bodyWidth = Math.max(bodyMaxX - bodyMinX, 0.36);
+  const bodyDepth = Math.max(bodyMaxZ - bodyMinZ, 0.18);
+
+  const selMinX = selectionBox.min[0];
+  const selMaxX = selectionBox.max[0];
+  const selMinZ = selectionBox.min[2];
+  const selMaxZ = selectionBox.max[2];
+  const selCenterX = (selMinX + selMaxX) * 0.5;
+  const selCenterZ = (selMinZ + selMaxZ) * 0.5;
+  const selHalfW = Math.max((selMaxX - selMinX) * 0.5, 0.015);
+  const selHalfD = Math.max((selMaxZ - selMinZ) * 0.5, 0.015);
+
+  const marginX = Math.max(bodyWidth * 0.18, 0.08);
+  const marginZ = Math.max(bodyDepth * 0.25, 0.08);
+
+  const dx = selCenterX - bodyCenterX;
+  const lateralThreshold = 0.08 * bodyWidth;
+
+  if (Math.abs(dx) > lateralThreshold) {
+    const signX = dx >= 0 ? 1 : -1;
+    const distToEdge =
+      signX > 0 ? Math.max(0, bodyMaxX - selCenterX) : Math.max(0, selCenterX - bodyMinX);
+    const clearance = distToEdge + selHalfW + marginX;
+    const slightZ = isPosterior ? -0.04 : 0.04;
+    return [signX * clearance, 0, slightZ];
+  }
+
+  // Estrutura(s) na linha média: extrai em Z (frente ou trás) + leve deslocamento lateral
+  const pullPosterior = isPosterior || selCenterZ < bodyCenterZ - bodyDepth * 0.12;
+  const distToZEdge = pullPosterior
+    ? Math.max(0, selCenterZ - bodyMinZ)
+    : Math.max(0, bodyMaxZ - selCenterZ);
+  const clearanceZ = distToZEdge + selHalfD + marginZ;
+  const sideSign = dx < -0.004 ? -1 : 1;
+  const diagX = sideSign * Math.max(bodyWidth * 0.16, 0.07);
+
+  return [diagX, 0, pullPosterior ? -clearanceZ : clearanceZ];
+}
+
 function hashString(str) {
   let h = 0;
   for (let i = 0; i < str.length; i++) {

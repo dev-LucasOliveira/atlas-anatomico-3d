@@ -1,4 +1,4 @@
-import { Check, Layers, RotateCcw, Scissors } from 'lucide-react';
+import { Check, Layers, ListChecks, RotateCcw, Scissors } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -11,12 +11,17 @@ export function CameraBar({
   explodeIntensity = 0.5,
   cutActive = false,
   cutPanelOpen = false,
+  multiSelectMode = false,
+  selectedCount = 0,
+  detachedCount = 0,
   inline = false,
   onPreset,
   onExplodeSystem,
   onRestoreExploded,
   onChangeExplodeIntensity,
   onToggleCutPanel,
+  onToggleMultiSelect,
+  onReturnAllDetached,
 }) {
   const t = translations.pt;
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
@@ -42,7 +47,9 @@ export function CameraBar({
   }, [viewMenuOpen]);
 
   const isExploded = explodeMode === 'all' || explodeMode === 'layers';
-  const hasTools = Boolean(currentSystem || isExploded || onToggleCutPanel);
+  const hasTools = Boolean(
+    currentSystem || isExploded || onToggleCutPanel || onToggleMultiSelect || detachedCount > 0,
+  );
   const intensityPercent = Math.round(explodeIntensity * 100);
 
   const explodeSlider = onChangeExplodeIntensity ? (
@@ -100,6 +107,43 @@ export function CameraBar({
           <span className="hidden sm:inline">
             {isExploded ? t.restoreSystemLabel : t.explodeSystemLabel}
           </span>
+        </button>
+      )}
+      {onToggleMultiSelect && (
+        <button
+          type="button"
+          onClick={onToggleMultiSelect}
+          aria-pressed={multiSelectMode}
+          title={
+            multiSelectMode
+              ? 'Desativar seleção múltipla (ou use Shift/Cmd+clique)'
+              : 'Ativar seleção múltipla de peças (ou use Shift/Cmd+clique)'
+          }
+          className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
+            multiSelectMode
+              ? 'border-white/25 bg-white/15 text-white'
+              : 'border-transparent text-zinc-300 hover:bg-white/8 hover:text-white'
+          }`}
+        >
+          <ListChecks className="h-3.5 w-3.5 shrink-0" />
+          <span>Multi</span>
+          {selectedCount >= 2 && (
+            <span className="rounded-full bg-white/15 px-1.5 py-0.2 text-[10px] font-semibold tabular-nums text-white">
+              {selectedCount}
+            </span>
+          )}
+        </button>
+      )}
+      {detachedCount > 0 && onReturnAllDetached && (
+        <button
+          type="button"
+          onClick={onReturnAllDetached}
+          title="Devolver todas as peças destacadas ao corpo"
+          className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20 sm:px-3"
+        >
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+          <span className="sm:hidden">Devolver</span>
+          <span className="hidden sm:inline">Devolver peças</span>
         </button>
       )}
       {onToggleCutPanel && (

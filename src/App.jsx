@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AnatomyCanvas } from './components/three/AnatomyCanvas';
 import { AiTutorPanel } from './components/ui/AiTutorPanel';
 import { CameraBar } from './components/ui/CameraBar';
@@ -22,6 +22,7 @@ import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGl
 import { useStructureIndex } from './hooks/useStructureIndex';
 import { translations } from './i18n/translations';
 import {
+  getDetachedSelectionCamera,
   getExplodedStructureCamera,
   getExplodeFramingCamera,
   getLandmarkCamera,
@@ -29,6 +30,7 @@ import {
   getQuizHintCamera,
   getStructureCamera,
   isOrgansOnlyView,
+  isPosteriorStructure,
 } from './utils/camera';
 import {
   getCutPresetById,
@@ -36,10 +38,64 @@ import {
   INITIAL_CUT_STATE,
 } from './utils/cutPlane';
 import {
+  computeCombinedBounds,
+  computeDetachWorldOffset,
   computeMultiSystemOffsets,
   DEFAULT_EXPLODE_INTENSITY,
 } from './utils/explode';
 import { isFasciaOrBursa } from './utils/zAnatomyCatalog';
+
+const INITIAL_SELECTION = { ids: [], activeId: null };
+
+function selectionReducer(state, action) {
+  if (typeof action === 'string') {
+    return { ids: [action], activeId: action };
+  }
+  if (action === null || action === undefined) {
+    return INITIAL_SELECTION;
+  }
+  if (action.type === 'toggle') {
+    const id = action.id;
+    const exists = state.ids.includes(id);
+    const nextIds = exists ? state.ids.filter((item) => item !== id) : [...state.ids, id];
+    const nextActive = !exists
+      ? id
+      : state.activeId !== id
+        ? state.activeId
+        : (nextIds[nextIds.length - 1] ?? null);
+    return { ids: nextIds, activeId: nextActive };
+  }
+  if (action.type === 'focus') {
+    return { ...state, activeId: action.id };
+  }
+  if (action.type === 'remove') {
+    const nextIds = state.ids.filter((item) => item !== action.id);
+    const nextActive =
+      state.activeId !== action.id ? state.activeId : (nextIds[nextIds.length - 1] ?? null);
+    return { ids: nextIds, activeId: nextActive };
+  }
+  return state;
+}
+
+function isolatedReducer(prev, action) {
+  if (typeof action === 'function') {
+    const currentSingle = prev.length === 1 ? prev[0] : null;
+    const resolved = action(currentSingle);
+    if (Array.isArray(resolved)) return resolved;
+    return resolved ? [resolved] : [];
+  }
+  if (Array.isArray(action)) return action;
+  if (action && typeof action === 'object' && action.type === 'toggleBatch') {
+    const targets = action.ids;
+    const allAlreadyIsolated =
+      prev.length === targets.length && targets.every((id) => prev.includes(id));
+    return allAlreadyIsolated ? [] : [...targets];
+  }
+  if (action && typeof action === 'object' && action.type === 'replaceIfActive') {
+    return prev.length > 0 ? [action.id] : prev;
+  }
+  return action ? [action] : [];
+}
 
 const SECTION_PRESETS = {
   bones: {
@@ -126,10 +182,13 @@ export function App() {
     nervous: false,
     organs: false,
   });
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectionState, setSelectedId] = useReducer(selectionReducer, INITIAL_SELECTION);
+  const selectedIds = selectionState.ids;
+  const selectedId = selectionState.activeId;
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [activeLandmarkId, setActiveLandmarkId] = useState(null);
   const [showLandmarks, setShowLandmarks] = useState(true);
-  const [isolatedId, setIsolatedId] = useState(null);
+  const [isolatedIds, setIsolatedId] = useReducer(isolatedReducer, []);
   const [infoOpen, setInfoOpen] = useState(false);
   const [studyDockOpen, setStudyDockOpen] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
@@ -172,9 +231,9 @@ export function App() {
   const [quizHighlightTone, setQuizHighlightTone] = useState(null);
   const [hiddenIds, setHiddenIds] = useState([]);
   const [explodeMode, setExplodeMode] = useState('none');
-  const [explodeTargetId, setExplodeTargetId] = useState(null);
   const [explodeSystem, setExplodeSystem] = useState(null);
   const [explodeIntensity, setExplodeIntensity] = useState(DEFAULT_EXPLODE_INTENSITY);
+  const [detachedOffsetsById, setDetachedOffsetsById] = useState({});
   const [cutState, setCutState] = useState(INITIAL_CUT_STATE);
   const [cutPanelOpen, setCutPanelOpen] = useState(false);
   const [layersPanelOpen, setLayersPanelOpen] = useState(false);
@@ -272,6 +331,28 @@ export function App() {
   const selectedStructure =
     selectedLabPinStructure ??
     (activeLabSpecimen ? null : selectedId ? (catalogById[selectedId] ?? null) : null);
+  const selectedStructures = useMemo(() => {
+    if (activeLabSpecimen) return [];
+    return selectedIds.map((id) => catalogById[id]).filter(Boolean);
+  }, [activeLabSpecimen, catalogById, selectedIds]);
+  const bodyBounds = useMemo(() => {
+    const skeletal = glbCatalogMap.skeletal;
+    if (skeletal && skeletal.length > 0) {
+      return computeCombinedBounds(skeletal);
+    }
+    return computeCombinedBounds(activeCatalog);
+  }, [activeCatalog, glbCatalogMap.skeletal]);
+  const activeTargetIds = useMemo(() => {
+    if (selectedIds.length > 0) return selectedIds;
+    return selectedId ? [selectedId] : [];
+  }, [selectedId, selectedIds]);
+  const detachedCount = Object.keys(detachedOffsetsById).length;
+  const isSelectionDetached =
+    activeTargetIds.length > 0 && activeTargetIds.every((id) => Boolean(detachedOffsetsById[id]));
+  const isSelectionIsolated =
+    isolatedIds.length > 0 &&
+    activeTargetIds.length > 0 &&
+    activeTargetIds.every((id) => isolatedIds.includes(id));
   const tutorStructure = useMemo(() => {
     if (selectedStructure) return selectedStructure;
     if (activeLabSpecimen && !labExamMode) return labSpecimenToCatalogEntry(activeLabSpecimen);
@@ -342,10 +423,19 @@ export function App() {
       landmarks: activeLandmarks,
       activeLandmarkId,
       activeSystems: visibleSystems,
+      selectedStructures,
       cutState,
       mode: appMode === 'lab' ? 'lab' : 'atlas',
     }),
-    [activeLandmarkId, activeLandmarks, allCatalogById, appMode, cutState, visibleSystems],
+    [
+      activeLandmarkId,
+      activeLandmarks,
+      allCatalogById,
+      appMode,
+      cutState,
+      selectedStructures,
+      visibleSystems,
+    ],
   );
 
   const focusCamera = useCallback((structure, getCamera = getStructureCamera) => {
@@ -396,7 +486,7 @@ export function App() {
       setIsolatedId(null);
       setHiddenIds([]);
       setExplodeMode('none');
-      setExplodeTargetId(null);
+      setDetachedOffsetsById({});
       setExplodeSystem(null);
       setCutState(INITIAL_CUT_STATE);
       setCutPanelOpen(false);
@@ -476,7 +566,7 @@ export function App() {
   );
 
   const handleCanvasSelect = useCallback(
-    (id) => {
+    (id, options = {}) => {
       if (quizStatus === 'config') return;
 
       if (quizStatus === 'active') {
@@ -489,18 +579,30 @@ export function App() {
         return;
       }
 
-      setSelectedId(id);
-      if (id) {
-        markSelectionSource('user');
-        openStructureDock();
+      if (!id) {
+        setSelectedId(null);
+        setActiveLandmarkId(null);
+        setIsolatedId([]);
+        return;
       }
+
+      const isMulti = Boolean(multiSelectMode || options?.multi);
+      if (isMulti) {
+        setSelectedId({ type: 'toggle', id });
+      } else {
+        setSelectedId(id);
+        setIsolatedId({ type: 'replaceIfActive', id });
+      }
+
+      markSelectionSource('user');
+      openStructureDock();
       setActiveLandmarkId(null);
-      setIsolatedId((prev) => (prev && id ? id : null));
     },
     [
       handleQuizCorrect,
       handleQuizWrong,
       markSelectionSource,
+      multiSelectMode,
       openStructureDock,
       quizAnswered,
       quizConfig.mode,
@@ -508,6 +610,21 @@ export function App() {
       quizTarget,
     ],
   );
+
+  const handleFocusSelectedStructure = useCallback(
+    (id) => {
+      if (!id) return;
+      setSelectedId({ type: 'focus', id });
+      setActiveLandmarkId(null);
+      markSelectionSource('user');
+    },
+    [markSelectionSource],
+  );
+
+  const handleRemoveSelectedStructure = useCallback((id) => {
+    setSelectedId({ type: 'remove', id });
+    setActiveLandmarkId(null);
+  }, []);
 
   const handleQuizChoice = useCallback(
     (id) => {
@@ -537,14 +654,14 @@ export function App() {
       setActiveLandmarkId((prev) => (prev === landmark.id ? null : landmark.id));
       let offset = [0, 0, 0];
       if (selectedStructure) {
+        const detachedOffset = detachedOffsetsById[selectedStructure.id];
         if (explodeMode === 'layers') {
-          offset = [layerExplodeOffsets?.[selectedStructure.system] ?? 0, 0, 0];
-        } else if (
-          explodeSystem === selectedStructure.system &&
-          explodeMode === 'selected' &&
-          explodeTargetId === selectedStructure.id
-        ) {
-          offset = selectedStructure.explodeSelectedOffset ?? selectedStructure.explodeOffset ?? [0, 0, 0];
+          const baseLayerX = layerExplodeOffsets?.[selectedStructure.system] ?? 0;
+          offset = detachedOffset
+            ? [baseLayerX + detachedOffset[0], detachedOffset[1], detachedOffset[2]]
+            : [baseLayerX, 0, 0];
+        } else if (detachedOffset) {
+          offset = detachedOffset;
         } else if (explodeSystem === selectedStructure.system && explodeMode === 'all') {
           const [ox, oy, oz] = selectedStructure.explodeOffset ?? [0, 0, 0];
           offset = [ox * explodeIntensity, oy * explodeIntensity, oz * explodeIntensity];
@@ -555,10 +672,10 @@ export function App() {
       setCameraCommand({ id: cameraSeq.current, ...cam });
     },
     [
+      detachedOffsetsById,
       explodeIntensity,
       explodeMode,
       explodeSystem,
-      explodeTargetId,
       layerExplodeOffsets,
       selectedStructure,
     ],
@@ -636,14 +753,14 @@ export function App() {
       setActiveLandmarkId(landmark.id);
       let offset = [0, 0, 0];
       if (targetOwner) {
+        const detachedOffset = detachedOffsetsById[targetOwner.id];
         if (explodeMode === 'layers') {
-          offset = [layerExplodeOffsets?.[targetOwner.system] ?? 0, 0, 0];
-        } else if (
-          explodeSystem === targetOwner.system &&
-          explodeMode === 'selected' &&
-          explodeTargetId === targetOwner.id
-        ) {
-          offset = targetOwner.explodeSelectedOffset ?? targetOwner.explodeOffset ?? [0, 0, 0];
+          const baseLayerX = layerExplodeOffsets?.[targetOwner.system] ?? 0;
+          offset = detachedOffset
+            ? [baseLayerX + detachedOffset[0], detachedOffset[1], detachedOffset[2]]
+            : [baseLayerX, 0, 0];
+        } else if (detachedOffset) {
+          offset = detachedOffset;
         } else if (explodeSystem === targetOwner.system && explodeMode === 'all') {
           const [ox, oy, oz] = targetOwner.explodeOffset ?? [0, 0, 0];
           offset = [ox * explodeIntensity, oy * explodeIntensity, oz * explodeIntensity];
@@ -655,10 +772,10 @@ export function App() {
     },
     [
       catalogById,
+      detachedOffsetsById,
       explodeIntensity,
       explodeMode,
       explodeSystem,
-      explodeTargetId,
       layerExplodeOffsets,
       markSelectionSource,
       selectedId,
@@ -802,9 +919,9 @@ export function App() {
   );
 
   const handleToggleIsolate = useCallback(() => {
-    if (!selectedId) return;
-    setIsolatedId((prev) => (prev === selectedId ? null : selectedId));
-  }, [selectedId]);
+    if (activeTargetIds.length === 0) return;
+    setIsolatedId({ type: 'toggleBatch', ids: activeTargetIds });
+  }, [activeTargetIds]);
 
   const handleSetQuizSystem = useCallback(
     (system) => {
@@ -834,7 +951,7 @@ export function App() {
       setIsolatedId(null);
       setHiddenIds([]);
       setExplodeMode('none');
-      setExplodeTargetId(null);
+      setDetachedOffsetsById({});
       setExplodeSystem(null);
       setCutState(INITIAL_CUT_STATE);
       setCutPanelOpen(false);
@@ -899,7 +1016,7 @@ export function App() {
       setQuizHighlightTone(config.mode === 'identify' ? 'target' : null);
       setIsolatedId(config.mode === 'identify' ? queue[0].id : null);
       setExplodeMode('none');
-      setExplodeTargetId(null);
+      setDetachedOffsetsById({});
       setExplodeSystem(null);
       setCutState(INITIAL_CUT_STATE);
       setCutPanelOpen(false);
@@ -1106,9 +1223,29 @@ export function App() {
   }, []);
 
   const handleHideSelected = useCallback(() => {
-    if (!selectedId) return;
-    setHiddenIds((prev) => (prev.includes(selectedId) ? prev : [...prev, selectedId]));
-  }, [selectedId]);
+    if (activeTargetIds.length === 0) return;
+    const hideSet = new Set(activeTargetIds);
+    setHiddenIds((prev) => {
+      const next = [...prev];
+      for (const id of activeTargetIds) {
+        if (!next.includes(id)) next.push(id);
+      }
+      return next;
+    });
+    setDetachedOffsetsById((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const id of hideSet) {
+        if (next[id]) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+  }, [activeTargetIds]);
 
   const handleRestoreHidden = useCallback(
     (id) => {
@@ -1118,15 +1255,91 @@ export function App() {
   );
 
   const handleExplodeSelected = useCallback(() => {
-    if (!selectedStructure) return;
-    setExplodeMode('selected');
-    setExplodeTargetId(selectedId);
-    setExplodeSystem(selectedStructure.system);
-    setIsolatedId(selectedId);
-    const cam = getExplodedStructureCamera(selectedStructure, 'selected');
+    const targets =
+      selectedStructures.length > 0
+        ? selectedStructures
+        : selectedStructure
+          ? [selectedStructure]
+          : [];
+    if (targets.length === 0) return;
+
+    const selectionBox = computeCombinedBounds(targets);
+    const posteriorCount = targets.filter((item) =>
+      isPosteriorStructure(item, item.focusTarget?.[2] ?? 0),
+    ).length;
+    const isPosterior = posteriorCount > targets.length / 2;
+    const worldOffset = computeDetachWorldOffset({
+      bodyBox: bodyBounds,
+      selectionBox,
+      isPosterior,
+    });
+
+    // Se estava em separação de sistema inteiro ('all'), limpa para não somar offsets
+    if (explodeMode === 'all') {
+      setExplodeMode('none');
+      setExplodeSystem(null);
+    }
+
+    setDetachedOffsetsById((prev) => {
+      const next = { ...prev };
+      for (const item of targets) {
+        next[item.id] = worldOffset;
+      }
+      return next;
+    });
+
+    const layerShiftX =
+      explodeMode === 'layers' && targets.length === 1
+        ? (layerExplodeOffsets?.[targets[0].system] ?? 0)
+        : 0;
+    const effectiveOffset = [worldOffset[0] + layerShiftX, worldOffset[1], worldOffset[2]];
+
+    const cam =
+      targets.length > 1 && selectionBox
+        ? getDetachedSelectionCamera(selectionBox, effectiveOffset, isPosterior)
+        : getExplodedStructureCamera(targets[0], 'selected', 1, 0, effectiveOffset);
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
-  }, [selectedId, selectedStructure]);
+  }, [bodyBounds, explodeMode, layerExplodeOffsets, selectedStructure, selectedStructures]);
+
+  const handleReturnDetachedSelected = useCallback(() => {
+    if (activeTargetIds.length === 0) return;
+    setDetachedOffsetsById((prev) => {
+      const next = { ...prev };
+      for (const id of activeTargetIds) {
+        delete next[id];
+      }
+      return next;
+    });
+    if (selectedStructure) {
+      const cam =
+        explodeMode === 'layers'
+          ? getExplodedStructureCamera(
+              selectedStructure,
+              'layers',
+              explodeIntensity,
+              layerExplodeOffsets?.[selectedStructure.system] ?? 0,
+            )
+          : getStructureCamera(selectedStructure);
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    }
+  }, [activeTargetIds, explodeIntensity, explodeMode, layerExplodeOffsets, selectedStructure]);
+
+  const handleReturnAllDetached = useCallback(() => {
+    setDetachedOffsetsById({});
+    const cam =
+      explodeMode === 'layers'
+        ? getExplodeFramingCamera({
+            visibleSystems,
+            explodeMode: 'layers',
+            intensity: explodeIntensity,
+            viewportAspect: window.innerWidth / Math.max(window.innerHeight, 1),
+          })
+        : getPresetCamera('reset', { organsOnly: organsOnlyView });
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+  }, [explodeIntensity, explodeMode, organsOnlyView, visibleSystems]);
 
   const handleExplodeSystem = useCallback(() => {
     if (visibleSystems.length === 0 && !currentSystem) return;
@@ -1134,11 +1347,12 @@ export function App() {
     const nextMode = isMultiSystem ? 'layers' : 'all';
     const nextIntensity = DEFAULT_EXPLODE_INTENSITY;
 
+    // Devolve peças destacadas ao ativar modo Expandido para evitar conflito visual
+    setDetachedOffsetsById({});
     setExplodeMode(nextMode);
-    setExplodeTargetId(null);
     setExplodeSystem(isMultiSystem ? null : (visibleSystems[0] ?? currentSystem));
     setExplodeIntensity(nextIntensity);
-    setIsolatedId(null);
+    setIsolatedId([]);
 
     const cam = getExplodeFramingCamera({
       visibleSystems,
@@ -1168,35 +1382,58 @@ export function App() {
   );
 
   const handleRestoreExploded = useCallback(() => {
-    const wasSelected = explodeMode === 'selected';
     setExplodeMode('none');
-    setExplodeTargetId(null);
     setExplodeSystem(null);
-    if (wasSelected && selectedStructure) {
-      setIsolatedId(selectedId);
-      const cam = getStructureCamera(selectedStructure);
-      cameraSeq.current += 1;
-      setCameraCommand({ id: cameraSeq.current, ...cam });
-    } else {
-      setIsolatedId(null);
-      const cam = getPresetCamera('reset', { organsOnly: organsOnlyView });
-      cameraSeq.current += 1;
-      setCameraCommand({ id: cameraSeq.current, ...cam });
-    }
-  }, [explodeMode, organsOnlyView, selectedId, selectedStructure]);
-
-  const handleFocusExploded = useCallback(() => {
-    if (!selectedStructure) return;
-    setIsolatedId(selectedId);
-    const cam = getExplodedStructureCamera(
-      selectedStructure,
-      explodeMode,
-      explodeIntensity,
-      layerExplodeOffsets?.[selectedStructure.system] ?? 0,
-    );
+    setDetachedOffsetsById({});
+    setIsolatedId([]);
+    const cam = getPresetCamera('reset', { organsOnly: organsOnlyView });
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
-  }, [explodeIntensity, explodeMode, layerExplodeOffsets, selectedId, selectedStructure]);
+  }, [organsOnlyView]);
+
+  const handleFocusExploded = useCallback(() => {
+    const targets =
+      selectedStructures.length > 0
+        ? selectedStructures
+        : selectedStructure
+          ? [selectedStructure]
+          : [];
+    if (targets.length === 0) return;
+
+    const firstDetached = detachedOffsetsById[targets[0].id];
+    const layerShiftX =
+      explodeMode === 'layers' ? (layerExplodeOffsets?.[targets[0].system] ?? 0) : 0;
+
+    let cam;
+    if (targets.length > 1 && firstDetached) {
+      const selectionBox = computeCombinedBounds(targets);
+      const posteriorCount = targets.filter((item) =>
+        isPosteriorStructure(item, item.focusTarget?.[2] ?? 0),
+      ).length;
+      cam = getDetachedSelectionCamera(
+        selectionBox,
+        [firstDetached[0] + layerShiftX, firstDetached[1], firstDetached[2]],
+        posteriorCount > targets.length / 2,
+      );
+    } else if (firstDetached) {
+      cam = getExplodedStructureCamera(targets[0], 'selected', 1, 0, [
+        firstDetached[0] + layerShiftX,
+        firstDetached[1],
+        firstDetached[2],
+      ]);
+    } else {
+      cam = getExplodedStructureCamera(targets[0], explodeMode, explodeIntensity, layerShiftX);
+    }
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...cam });
+  }, [
+    detachedOffsetsById,
+    explodeIntensity,
+    explodeMode,
+    layerExplodeOffsets,
+    selectedStructure,
+    selectedStructures,
+  ]);
 
   const handleShowWholeModel = useCallback(() => {
     setIsolatedId(null);
@@ -1304,7 +1541,7 @@ export function App() {
     setIsolatedId(null);
     setHiddenIds(preset.hiddenIds ?? []);
     setExplodeMode('none');
-    setExplodeTargetId(null);
+    setDetachedOffsetsById({});
     setExplodeSystem(null);
 
     setCutState({
@@ -1445,7 +1682,7 @@ export function App() {
     setActiveSection('bones');
     setActivatedSystems((prev) => (prev.skeletal ? prev : { ...prev, skeletal: true }));
     setExplodeMode('none');
-    setExplodeTargetId(null);
+    setDetachedOffsetsById({});
     setExplodeSystem(null);
     setNoticeText(null);
 
@@ -1500,7 +1737,7 @@ export function App() {
     setIsolatedId(null);
     setHiddenIds([]);
     setExplodeMode('none');
-    setExplodeTargetId(null);
+    setDetachedOffsetsById({});
     setExplodeSystem(null);
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...specimen.defaultCamera });
@@ -1646,8 +1883,9 @@ export function App() {
         landmarks={activeLandmarks}
         activeLandmarkId={activeLandmarkId}
         selectedId={selectedId}
+        selectedIds={selectedIds}
         structurePanelOpen={studyDockOpen}
-        isolatedId={isolatedId}
+        isolatedIds={isolatedIds}
         language={language}
         showLatinSubtitle={showLatinSubtitle}
         availableGlbs={availableGlbs}
@@ -1657,10 +1895,10 @@ export function App() {
         quizHighlightTone={quizHighlightTone}
         hiddenIds={hiddenIds}
         explodeMode={explodeMode}
-        explodeTargetId={explodeTargetId}
         explodeSystem={explodeSystem}
         explodeIntensity={explodeIntensity}
         layerExplodeOffsets={layerExplodeOffsets}
+        detachedOffsetsById={detachedOffsetsById}
         cutState={cutState}
         activeSectionPiece={activeLabSpecimen}
         hideSectionPinNames={labExamMode}
@@ -1680,11 +1918,16 @@ export function App() {
           explodeIntensity={explodeIntensity}
           cutActive={cutState.enabled}
           cutPanelOpen={cutPanelOpen}
+          multiSelectMode={multiSelectMode}
+          selectedCount={selectedStructures.length}
+          detachedCount={detachedCount}
           onPreset={handleCameraPreset}
           onExplodeSystem={handleExplodeSystem}
           onRestoreExploded={handleRestoreExploded}
           onChangeExplodeIntensity={handleChangeExplodeIntensity}
           onToggleCutPanel={handleToggleCutPanel}
+          onToggleMultiSelect={() => setMultiSelectMode((prev) => !prev)}
+          onReturnAllDetached={handleReturnAllDetached}
         />
       )}
 
@@ -1777,11 +2020,16 @@ export function App() {
                 explodeIntensity={explodeIntensity}
                 cutActive={cutState.enabled}
                 cutPanelOpen={cutPanelOpen}
+                multiSelectMode={multiSelectMode}
+                selectedCount={selectedStructures.length}
+                detachedCount={detachedCount}
                 onPreset={handleCameraPreset}
                 onExplodeSystem={handleExplodeSystem}
                 onRestoreExploded={handleRestoreExploded}
                 onChangeExplodeIntensity={handleChangeExplodeIntensity}
                 onToggleCutPanel={handleToggleCutPanel}
+                onToggleMultiSelect={() => setMultiSelectMode((prev) => !prev)}
+                onReturnAllDetached={handleReturnAllDetached}
               />
             ) : null
           }
@@ -1792,14 +2040,15 @@ export function App() {
               language={language}
               showLatinSubtitle={showLatinSubtitle}
               structure={selectedStructure}
+              selectedStructures={selectedStructures}
               catalogById={catalogById}
               landmarks={activeLandmarks}
               activeLandmarkId={activeLandmarkId}
               showLandmarks={showLandmarks}
-              isIsolated={isolatedId !== null && isolatedId === selectedId}
+              isIsolated={isSelectionIsolated}
+              isDetached={isSelectionDetached}
               blocked={quizStatus === 'active' || quizStatus === 'config'}
               reviewMode={quizStatus === 'review'}
-              explodeMode={explodeMode}
               hiddenStructures={hiddenStructures}
               embedded
               onToggleIsolate={handleToggleIsolate}
@@ -1810,12 +2059,14 @@ export function App() {
                   ? handleBackToQuizReview
                   : () => handleCanvasSelect(null)
               }
+              onFocusSelectedStructure={handleFocusSelectedStructure}
+              onRemoveSelectedStructure={handleRemoveSelectedStructure}
               onSelectRelated={focusOnStructure}
               onHideSelected={handleHideSelected}
               onRestoreHidden={handleRestoreHidden}
               onBackToReview={handleBackToQuizReview}
               onExplodeSelected={handleExplodeSelected}
-              onRestoreExploded={handleRestoreExploded}
+              onRestoreExploded={handleReturnDetachedSelected}
               onFocusExploded={handleFocusExploded}
               onShowWholeModel={handleShowWholeModel}
               />
@@ -1869,7 +2120,7 @@ export function App() {
         />
       )}
 
-      <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
+      <InfoModal open={infoOpen} language={language} onClose={() => setInfoOpen(false)} />
     </main>
   );
 }

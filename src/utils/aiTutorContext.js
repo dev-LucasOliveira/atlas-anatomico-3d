@@ -14,9 +14,19 @@ export function buildAiTutorContext(structure, language, extras = {}) {
     landmarks = [],
     activeLandmarkId = null,
     activeSystems = [],
+    selectedStructures = [],
     cutState = null,
     mode = 'atlas',
   } = extras;
+
+  const selectedStructureNames = Array.isArray(selectedStructures)
+    ? selectedStructures
+        .map((item) =>
+          typeof item === 'string' ? cleanText(item) : getLocalizedName(item?.names, language),
+        )
+        .filter(Boolean)
+        .slice(0, 16)
+    : [];
 
   const cutMode = cutState?.enabled
     ? {
@@ -44,6 +54,7 @@ export function buildAiTutorContext(structure, language, extras = {}) {
       landmarks: [],
       activeLandmark: null,
       activeSystems: normalizedSystems,
+      selectedStructures: selectedStructureNames,
       cutMode,
     };
   }
@@ -90,6 +101,7 @@ export function buildAiTutorContext(structure, language, extras = {}) {
     landmarks: landmarkNames,
     activeLandmark,
     activeSystems: normalizedSystems,
+    selectedStructures: selectedStructureNames,
     cutMode,
   };
 }

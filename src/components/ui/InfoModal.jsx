@@ -9,8 +9,9 @@ const LICENSE_LINKS = {
   'CC BY-NC-SA 4.0': 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
 };
 
-export function InfoModal({ open, onClose }) {
-  const t = translations.pt;
+export function InfoModal({ open, language = 'pt', onClose }) {
+  const t = translations[language] ?? translations.pt;
+  const controlItems = t.controlsItems ?? translations.pt.controlsItems;
 
   return (
     <div
@@ -142,12 +143,18 @@ export function InfoModal({ open, onClose }) {
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               {t.controlsSectionTitle}
             </h3>
-            <div className="mt-2 space-y-2 rounded-xl border border-white/8 bg-zinc-950/60 p-3">
+            <div className="mt-2 space-y-2.5 rounded-xl border border-white/8 bg-zinc-950/60 p-3">
               <div className="flex items-start gap-2.5">
                 <Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                <p className="leading-relaxed">{t.controlsHintDesktop}</p>
+                <ul className="space-y-1 leading-relaxed">
+                  {controlItems.map((item) => (
+                    <li key={item.label}>
+                      <strong className="text-zinc-100">{item.label}:</strong> {item.desc}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5 border-t border-white/8 pt-2">
                 <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
                 <p className="leading-relaxed">{t.controlsHintMobile}</p>
               </div>

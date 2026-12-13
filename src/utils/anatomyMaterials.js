@@ -348,10 +348,15 @@ export function createHighlightedAnatomyClone(baseMat, tone = 'selected') {
     correct: '#16a34a',
     wrong: '#dc2626',
   };
-  const emissiveIntensity = tone === 'target' ? 0.65 : 0.44;
   const highlighted = baseMat.clone();
-  highlighted.emissive.set(emissiveColors[tone] ?? emissiveColors.selected);
-  highlighted.emissiveIntensity = emissiveIntensity;
+  if (tone === 'isolated') {
+    highlighted.emissive.set('#000000');
+    highlighted.emissiveIntensity = 0;
+  } else {
+    const emissiveIntensity = tone === 'target' ? 0.65 : 0.44;
+    highlighted.emissive.set(emissiveColors[tone] ?? emissiveColors.selected);
+    highlighted.emissiveIntensity = emissiveIntensity;
+  }
   highlighted.transparent = false;
   highlighted.opacity = 1;
   highlighted.depthWrite = true;

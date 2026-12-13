@@ -967,18 +967,42 @@ export function AiTutorPanel({
               {!blocked && (chatStructure || showAttachShortcut) && (
                 <div className="flex flex-wrap items-center gap-1.5 border-b border-white/8 px-2.5 py-1.5">
                   {chatStructure ? (
-                    <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-white/12 bg-white/[0.07] px-2 py-0.5 text-[11px] font-medium text-zinc-100">
-                      <span className="truncate">{chatStructureName}</span>
-                      <button
-                        type="button"
-                        onClick={handleDetachContext}
-                        aria-label={t.aiTutorDetachContext}
-                        title={t.aiTutorDetachContext}
-                        className="shrink-0 rounded text-zinc-400 transition hover:text-white"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
+                    (() => {
+                      const multiList =
+                        structure?.id === chatStructure.id &&
+                        Array.isArray(contextExtras?.selectedStructures) &&
+                        contextExtras.selectedStructures.length >= 2
+                          ? contextExtras.selectedStructures
+                          : null;
+                      const multiTooltip = multiList
+                        ? multiList
+                            .map((item) => getStructureLabel(item, language))
+                            .filter(Boolean)
+                            .join(', ')
+                        : undefined;
+                      const pillLabel = multiList
+                        ? isEn
+                          ? `${multiList.length} structures`
+                          : `${multiList.length} estruturas`
+                        : chatStructureName;
+                      return (
+                        <span
+                          title={multiTooltip}
+                          className="inline-flex max-w-full items-center gap-1 rounded-md border border-white/12 bg-white/[0.07] px-2 py-0.5 text-[11px] font-medium text-zinc-100"
+                        >
+                          <span className="truncate">{pillLabel}</span>
+                          <button
+                            type="button"
+                            onClick={handleDetachContext}
+                            aria-label={t.aiTutorDetachContext}
+                            title={t.aiTutorDetachContext}
+                            className="shrink-0 rounded text-zinc-400 transition hover:text-white"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      );
+                    })()
                   ) : (
                     <span className="text-[10px] text-zinc-500">{t.aiTutorGeneralChat}</span>
                   )}

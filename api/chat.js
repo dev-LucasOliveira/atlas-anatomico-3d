@@ -162,6 +162,11 @@ function buildSystemPrompt(context) {
       `${isEn ? 'Visible 3D layers' : 'Camadas 3D visíveis'}: ${context.activeSystems.join(', ')}`,
     );
   }
+  if (context.selectedStructures?.length >= 2) {
+    contextLines.push(
+      `${isEn ? 'Selected structures together (multi-selection)' : 'Estruturas selecionadas em conjunto (seleção múltipla)'}: ${context.selectedStructures.join(', ')}`,
+    );
+  }
   const cutLabel = formatCutMode(context.cutMode, isEn);
   if (cutLabel) {
     contextLines.push(`${isEn ? 'Active anatomical cut plane' : 'Plano de corte anatômico ativo'}: ${cutLabel}`);
@@ -239,6 +244,7 @@ export default async function handler(req, res) {
     landmarks: cleanStringList(contextBody?.landmarks, 16, 100),
     activeLandmark: activeLandmark?.name ? activeLandmark : null,
     activeSystems: cleanStringList(contextBody?.activeSystems, 8, 40),
+    selectedStructures: cleanStringList(contextBody?.selectedStructures, 16, 120),
     cutMode,
   };
 

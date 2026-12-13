@@ -128,13 +128,16 @@ export function getExplodedStructureCamera(
   mode = 'all',
   intensity = 1,
   layerOffsetX = 0,
+  customOffset = null,
 ) {
   const [tx, ty, tz] = structure.focusTarget;
   let ox = 0;
   let oy = 0;
   let oz = 0;
 
-  if (mode === 'layers') {
+  if (Array.isArray(customOffset)) {
+    [ox, oy, oz] = customOffset;
+  } else if (mode === 'layers') {
     ox = layerOffsetX;
   } else if (mode === 'selected') {
     [ox, oy, oz] = structure.explodeSelectedOffset ?? structure.explodeOffset ?? [0, 0, 0];
@@ -150,6 +153,33 @@ export function getExplodedStructureCamera(
     focusTarget: [tx + ox, ty + oy, tz + oz],
   };
   return getStructureCamera(explodedStructure);
+}
+
+/**
+ * Enquadra suavemente um conjunto de estruturas (ex.: seleção múltipla destacada)
+ * usando a caixa delimitadora combinada deslocada pelo worldOffset.
+ */
+export function getDetachedSelectionCamera(selectionBox, worldOffset = [0, 0, 0], isPosterior = false) {
+  if (!selectionBox?.min || !selectionBox?.max) return getPresetCamera('reset');
+  const [ox, oy, oz] = worldOffset;
+  const cx = (selectionBox.min[0] + selectionBox.max[0]) * 0.5 + ox;
+  const cy = (selectionBox.min[1] + selectionBox.max[1]) * 0.5 + oy;
+  const cz = (selectionBox.min[2] + selectionBox.max[2]) * 0.5 + oz;
+  const sizeX = selectionBox.max[0] - selectionBox.min[0];
+  const sizeY = selectionBox.max[1] - selectionBox.min[1];
+  const sizeZ = selectionBox.max[2] - selectionBox.min[2];
+  const maxDim = Math.max(sizeX, sizeY, sizeZ, 0.14);
+  const dist = Math.min(Math.max(maxDim * 2.4, 0.48), 1.65);
+  const sideSign = ox < -0.01 ? -1 : 1;
+
+  return {
+    target: [cx, cy, cz],
+    position: [
+      cx + sideSign * dist * 0.3,
+      cy + dist * 0.12,
+      cz + (isPosterior ? -dist : dist),
+    ],
+  };
 }
 
 export function getQuizHintCamera(structure) {

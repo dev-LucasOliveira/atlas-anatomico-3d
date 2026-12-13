@@ -88,14 +88,15 @@ function GlbScene({
   layer,
   showFascia,
   selectedId,
-  isolatedId,
+  selectedIds = [],
+  isolatedIds = [],
   quizHighlightId,
   quizHighlightTone,
   hiddenIds,
   explodeMode,
-  explodeTargetId,
   explodeIntensity = 0.5,
   layerOffsetX = 0,
+  detachedOffsetsById = null,
   clipPlane,
   onSelect,
   onCatalogDiscovered,
@@ -202,12 +203,17 @@ function GlbScene({
     for (const [partId, meshes] of partMeshesMap.entries()) {
       const wrapper = new THREE.Group();
       wrapper.name = explodeWrapperName(partId);
+      wrapper.matrixAutoUpdate = true;
       wrapper.userData.partId = partId;
       wrapper.userData.layerOffsetXRef = layerOffsetXRef;
       clone.add(wrapper);
       for (const mesh of meshes) {
         wrapper.attach(mesh);
+        if (!mesh.userData.baseLocalPosition) {
+          mesh.userData.baseLocalPosition = mesh.position.clone();
+        }
       }
+      wrapper.userData.baseLocalPosition = wrapper.position.clone();
       wrappersMap.set(partId, wrapper);
 
       const entry = structuresMap.get(partId);
@@ -280,24 +286,46 @@ function GlbScene({
     }
   }, [invalidate, layer.visible]);
 
-  // Atualiza alvos de separação (individual e camadas lado a lado)
+  // Atualiza alvos de separação (extração em world space, sistema e camadas lado a lado)
   useEffect(() => {
     const clampedIntensity = THREE.MathUtils.clamp(explodeIntensity, 0, 1);
+    const parentInvMatrix = new THREE.Matrix4();
+    const baseWorldVec = new THREE.Vector3();
+    const shiftedWorldVec = new THREE.Vector3();
+    const worldOffsetVec = new THREE.Vector3();
+
+    clonedScene.updateMatrixWorld(true);
 
     for (const [partId, wrapper] of partWrappersMap.entries()) {
       const data = partExplodeData.get(partId);
+      const basePos = wrapper.userData.baseLocalPosition ?? ZERO_VEC;
       let target = wrapper.userData.explodeTarget;
       if (!target) {
         target = new THREE.Vector3();
         wrapper.userData.explodeTarget = target;
       }
 
+      const detachedWorldOffset = detachedOffsetsById?.[partId];
       if (explodeMode === 'all' && data?.systemTarget) {
-        target.copy(data.systemTarget).multiplyScalar(clampedIntensity);
-      } else if (explodeMode === 'selected' && partId === explodeTargetId && data?.selectedTarget) {
-        target.copy(data.selectedTarget);
+        target.copy(basePos).addScaledVector(data.systemTarget, clampedIntensity);
+      } else if (Array.isArray(detachedWorldOffset)) {
+        // Converte o deslocamento em world space para o espaço local do pai (respeita rotação/escala do .glb)
+        worldOffsetVec.set(
+          detachedWorldOffset[0] || 0,
+          detachedWorldOffset[1] || 0,
+          detachedWorldOffset[2] || 0,
+        );
+        const parent = wrapper.parent;
+        if (parent) {
+          baseWorldVec.copy(basePos).applyMatrix4(parent.matrixWorld);
+          shiftedWorldVec.copy(baseWorldVec).add(worldOffsetVec);
+          parentInvMatrix.copy(parent.matrixWorld).invert();
+          target.copy(shiftedWorldVec).applyMatrix4(parentInvMatrix);
+        } else {
+          target.copy(basePos).add(worldOffsetVec);
+        }
       } else {
-        target.set(0, 0, 0);
+        target.copy(basePos);
       }
     }
 
@@ -305,9 +333,10 @@ function GlbScene({
     explodeActiveRef.current = true;
     invalidate();
   }, [
+    clonedScene,
+    detachedOffsetsById,
     explodeIntensity,
     explodeMode,
-    explodeTargetId,
     invalidate,
     layerOffsetX,
     partExplodeData,
@@ -399,9 +428,9 @@ function GlbScene({
         group.position.x = layerOffsetXRef.current;
       }
 
-      // Deslocamento controlado das peças individuais
+      // Deslocamento controlado das peças individuais (interpolação suave entre baseLocalPosition e target)
       for (const wrapper of partWrappersMap.values()) {
-        const target = wrapper.userData.explodeTarget ?? ZERO_VEC;
+        const target = wrapper.userData.explodeTarget ?? wrapper.userData.baseLocalPosition ?? ZERO_VEC;
         if (wrapper.position.distanceToSquared(target) > 0.000004) {
           wrapper.position.x = THREE.MathUtils.damp(
             wrapper.position.x,
@@ -421,9 +450,11 @@ function GlbScene({
             EXPLODE_DAMP_LAMBDA,
             dt,
           );
+          wrapper.updateMatrix();
           stillMoving = true;
-        } else {
+        } else if (!wrapper.position.equals(target)) {
           wrapper.position.copy(target);
+          wrapper.updateMatrix();
         }
       }
 
@@ -441,7 +472,7 @@ function GlbScene({
 
   // Atualiza alvo de opacidade/isolamento (animado suavemente via damp) e visibilidade de fáscias
   useEffect(() => {
-    const isLayerDimmed = isolatedId !== null;
+    const isLayerDimmed = isolatedIds.length > 0;
     const nextTarget = isLayerDimmed ? Math.min(layer.opacity, 0.12) : layer.opacity;
     targetLayerOpacityRef.current = nextTarget;
     if (Math.abs(currentLayerOpacityRef.current - nextTarget) > 0.002) {
@@ -469,7 +500,7 @@ function GlbScene({
   }, [
     hiddenIds,
     invalidate,
-    isolatedId,
+    isolatedIds,
     layer.opacity,
     meshesByPartId,
     showFascia,
@@ -498,7 +529,7 @@ function GlbScene({
     invalidate();
   }, [clipPlane, invalidate, materialPool]);
 
-  // Destaca apenas a única estrutura selecionada com um clone temporário de material
+  // Destaca todas as estruturas selecionadas (e mantém opacidade 1 nas isoladas) com clones temporários
   useEffect(() => {
     const restorePrevious = () => {
       for (const mesh of prevSelectedMeshesRef.current) {
@@ -518,19 +549,32 @@ function GlbScene({
 
     restorePrevious();
 
-    const highlightId = quizHighlightId ?? selectedId;
-    const highlightTone = quizHighlightId ? quizHighlightTone : 'selected';
-    if (highlightId) {
-      const selectedMeshes = meshesByPartId.get(highlightId);
-      if (selectedMeshes) {
-        const highlightOpacity =
-          fadeRef.current.target > 0 ? 1 : easeOutCubic(fadeRef.current.progress);
-        for (const mesh of selectedMeshes) {
+    const toneByPartId = new Map();
+    if (quizHighlightId) {
+      toneByPartId.set(quizHighlightId, quizHighlightTone ?? 'target');
+    } else {
+      const effectiveSelected =
+        selectedIds.length > 0 ? selectedIds : selectedId ? [selectedId] : [];
+      for (const id of isolatedIds) {
+        toneByPartId.set(id, 'isolated');
+      }
+      for (const id of effectiveSelected) {
+        toneByPartId.set(id, 'selected');
+      }
+    }
+
+    if (toneByPartId.size > 0) {
+      const highlightOpacity =
+        fadeRef.current.target > 0 ? 1 : easeOutCubic(fadeRef.current.progress);
+      for (const [partId, tone] of toneByPartId.entries()) {
+        const targetMeshes = meshesByPartId.get(partId);
+        if (!targetMeshes) continue;
+        for (const mesh of targetMeshes) {
           const base = mesh.userData.pooledMaterial;
           if (!base) continue;
           const cloned = Array.isArray(base)
-            ? base.map((m) => createHighlightedAnatomyClone(m, highlightTone))
-            : createHighlightedAnatomyClone(base, highlightTone);
+            ? base.map((m) => createHighlightedAnatomyClone(m, tone))
+            : createHighlightedAnatomyClone(base, tone);
           if (Array.isArray(cloned)) {
             cloned.forEach((m) => applyMaterialOpacity(m, highlightOpacity));
           } else {
@@ -546,11 +590,12 @@ function GlbScene({
     return restorePrevious;
   }, [
     invalidate,
-    isolatedId,
+    isolatedIds,
     meshesByPartId,
     quizHighlightId,
     quizHighlightTone,
     selectedId,
+    selectedIds,
   ]);
 
   return (
@@ -563,7 +608,11 @@ function GlbScene({
           if (clipPlane && isPointClipped(e.point, clipPlane)) return;
           e.stopPropagation();
           const id = resolvePartId(e.object, clonedScene);
-          if (id) onSelect(id);
+          if (id) {
+            onSelect(id, {
+              multi: Boolean(e.shiftKey || e.metaKey || e.ctrlKey),
+            });
+          }
         }}
       />
     </group>

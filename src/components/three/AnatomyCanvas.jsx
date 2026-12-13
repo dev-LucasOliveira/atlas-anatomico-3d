@@ -1,8 +1,9 @@
 import { Environment, Html, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
+import { useTrackpadOrbitControls } from '../../hooks/useTrackpadOrbitControls';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
 import { createClipPlane, updateThreeClipPlane } from '../../utils/cutPlane';
 import { GlbLayerLoader } from './GlbLayerLoader';
@@ -11,10 +12,14 @@ import { SectionPieceScene } from './SectionPieceScene';
 import { useExplodeFollow } from './useExplodeFollow';
 
 const CAMERA_DAMP_LAMBDA = 5.4;
-// Pausa entre eventos de scroll que separa um gesto do seguinte
-const WHEEL_GESTURE_GAP_MS = 160;
 const MIN_DISTANCE = 0.05;
 const MAX_DISTANCE = 6.5;
+
+function clampCameraTarget(target) {
+  target.x = THREE.MathUtils.clamp(target.x, -1.6, 1.6);
+  target.y = THREE.MathUtils.clamp(target.y, -0.3, 2.3);
+  target.z = THREE.MathUtils.clamp(target.z, -1.6, 1.6);
+}
 
 const CLINICAL_TONE_MAPPING = THREE.AgXToneMapping ?? THREE.NeutralToneMapping;
 
@@ -74,189 +79,20 @@ function CameraRig({ command }) {
     invalidate();
   }, [command, invalidate]);
 
-  // Zoom proporcional no cursor (mouse + trackpad suave) e pan com Shift+Scroll / horizontal
-  useEffect(() => {
-    const domElement = gl.domElement;
-    if (!domElement) return;
+  const cancelCameraAnimation = useCallback(() => {
+    animRef.current.active = false;
+  }, []);
 
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    const plane = new THREE.Plane();
-    const planeNormal = new THREE.Vector3();
-    const cursorWorld = new THREE.Vector3();
-    const offset = new THREE.Vector3();
-    const shift = new THREE.Vector3();
-    const rightVec = new THREE.Vector3();
-    const upVec = new THREE.Vector3();
-
-    const clampTarget = (target) => {
-      target.x = THREE.MathUtils.clamp(target.x, -1.6, 1.6);
-      target.y = THREE.MathUtils.clamp(target.y, -0.3, 2.3);
-      target.z = THREE.MathUtils.clamp(target.z, -1.6, 1.6);
-    };
-
-    // O listener fica no contêiner para cobrir também os marcadores HTML sobre o canvas
-    const wheelTarget = domElement.closest('.canvas-touch-area') ?? domElement;
-    let wheelIsPan = false;
-    let lastWheelTime = -Infinity;
-    let pinchStartDist = null;
-
-    const handleWheel = (event) => {
-      const controls = controlsRef.current;
-      if (!controls) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      animRef.current.active = false;
-
-      const scaleUnit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1;
-      const dx = event.deltaX * scaleUnit;
-      const dy = event.deltaY * scaleUnit;
-
-      offset.subVectors(camera.position, controls.target);
-      const curDist = offset.length();
-
-      // O modo (pan ou zoom) é decidido no início do gesto e mantido até ele acabar,
-      // para o trackpad não alternar entre os dois no meio do movimento
-      if (event.timeStamp - lastWheelTime > WHEEL_GESTURE_GAP_MS) {
-        wheelIsPan = Math.abs(dx) > Math.abs(dy) * 1.2 && Math.abs(dx) > 1;
-      }
-      lastWheelTime = event.timeStamp;
-
-      // Shift + Scroll ou gesto horizontal no trackpad -> pan livre em tela (ctrlKey = pinça)
-      if (event.shiftKey || (!event.ctrlKey && wheelIsPan)) {
-        const panScale = (curDist * 0.0014);
-        rightVec.setFromMatrixColumn(camera.matrixWorld, 0);
-        upVec.setFromMatrixColumn(camera.matrixWorld, 1);
-
-        const moveX = (event.shiftKey && Math.abs(dx) < 1 ? dy : dx) * panScale;
-        const moveY = (event.shiftKey ? 0 : -dy) * panScale;
-
-        shift
-          .copy(rightVec)
-          .multiplyScalar(moveX)
-          .addScaledVector(upVec, moveY);
-
-        controls.target.add(shift);
-        clampTarget(controls.target);
-        camera.position.copy(controls.target).add(offset);
-        controls.update();
-        invalidate();
-        return;
-      }
-
-      // Zoom proporcional suave (suporta pinça ctrlKey no trackpad, trackpad 2 dedos e scroll do mouse)
-      const sensitivity = event.ctrlKey ? 0.008 : 0.0022;
-      const clampedY = THREE.MathUtils.clamp(dy, -140, 140);
-      const zoomFactor = Math.exp(clampedY * sensitivity);
-      const nextDist = THREE.MathUtils.clamp(curDist * zoomFactor, MIN_DISTANCE, MAX_DISTANCE);
-      const ratio = nextDist / (curDist || 1);
-
-      if (Math.abs(ratio - 1) < 1e-4) return;
-
-      // Ao aproximar (zoom in), move o pivô e a câmera em direção ao ponto exato sob o cursor
-      if (ratio < 1) {
-        const rect = domElement.getBoundingClientRect();
-        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-        raycaster.setFromCamera(pointer, camera);
-        camera.getWorldDirection(planeNormal);
-        plane.setFromNormalAndCoplanarPoint(planeNormal, controls.target);
-
-        if (raycaster.ray.intersectPlane(plane, cursorWorld)) {
-          shift.subVectors(cursorWorld, controls.target).multiplyScalar(1 - ratio);
-          controls.target.add(shift);
-          clampTarget(controls.target);
-        }
-      }
-
-      offset.multiplyScalar(ratio);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-      invalidate();
-    };
-
-    // Safari no macOS envia a pinça como eventos de gesto, não como wheel com ctrlKey.
-    // Em telas de toque o OrbitControls já trata a pinça.
-    const handleGestureStart = (event) => {
-      event.preventDefault();
-      const controls = controlsRef.current;
-      if (!controls || navigator.maxTouchPoints > 0) return;
-      animRef.current.active = false;
-      pinchStartDist = camera.position.distanceTo(controls.target);
-    };
-
-    const handleGestureChange = (event) => {
-      event.preventDefault();
-      const controls = controlsRef.current;
-      if (!controls || pinchStartDist === null || !(event.scale > 0)) return;
-      const nextDist = THREE.MathUtils.clamp(
-        pinchStartDist / event.scale,
-        MIN_DISTANCE,
-        MAX_DISTANCE,
-      );
-      offset.subVectors(camera.position, controls.target).setLength(nextDist);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-      invalidate();
-    };
-
-    const handleGestureEnd = (event) => {
-      event.preventDefault();
-      pinchStartDist = null;
-    };
-
-    const handleKeyDown = (event) => {
-      // Não intercepta atalhos do navegador (Cmd/Ctrl + A, S, D, W...)
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const tag = event.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || event.target?.isContentEditable) return;
-
-      const controls = controlsRef.current;
-      if (!controls) return;
-
-      let panX = 0;
-      let panY = 0;
-      if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') panY = 1;
-      else if (event.key === 'ArrowDown' || event.key === 's' || event.key === 'S') panY = -1;
-      else if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') panX = -1;
-      else if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') panX = 1;
-      else return;
-
-      event.preventDefault();
-      animRef.current.active = false;
-
-      offset.subVectors(camera.position, controls.target);
-      const step = Math.max(offset.length() * 0.08, 0.015);
-
-      rightVec.setFromMatrixColumn(camera.matrixWorld, 0);
-      upVec.setFromMatrixColumn(camera.matrixWorld, 1);
-
-      shift
-        .copy(rightVec)
-        .multiplyScalar(panX * step)
-        .addScaledVector(upVec, panY * step);
-
-      controls.target.add(shift);
-      clampTarget(controls.target);
-      camera.position.copy(controls.target).add(offset);
-      controls.update();
-      invalidate();
-    };
-
-    wheelTarget.addEventListener('wheel', handleWheel, { passive: false, capture: true });
-    wheelTarget.addEventListener('gesturestart', handleGestureStart);
-    wheelTarget.addEventListener('gesturechange', handleGestureChange);
-    wheelTarget.addEventListener('gestureend', handleGestureEnd);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      wheelTarget.removeEventListener('wheel', handleWheel, { capture: true });
-      wheelTarget.removeEventListener('gesturestart', handleGestureStart);
-      wheelTarget.removeEventListener('gesturechange', handleGestureChange);
-      wheelTarget.removeEventListener('gestureend', handleGestureEnd);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [camera, gl, invalidate]);
+  useTrackpadOrbitControls({
+    controlsRef,
+    camera,
+    gl,
+    invalidate,
+    minDistance: MIN_DISTANCE,
+    maxDistance: MAX_DISTANCE,
+    clampTarget: clampCameraTarget,
+    onInteract: cancelCameraAnimation,
+  });
 
   useFrame((state, delta) => {
     const anim = animRef.current;
@@ -298,7 +134,7 @@ function CameraRig({ command }) {
       makeDefault
       target={DEFAULT_CAMERA_TARGET}
       enableDamping
-      dampingFactor={0.18}
+      dampingFactor={0.08}
       enableZoom
       enablePan
       screenSpacePanning
@@ -317,9 +153,7 @@ function CameraRig({ command }) {
         ONE: THREE.TOUCH.ROTATE,
         TWO: THREE.TOUCH.DOLLY_PAN,
       }}
-      onStart={() => {
-        animRef.current.active = false;
-      }}
+      onStart={cancelCameraAnimation}
     />
   );
 }
@@ -411,8 +245,9 @@ export function AnatomyCanvas({
   landmarks,
   activeLandmarkId,
   selectedId,
+  selectedIds = [],
   structurePanelOpen = false,
-  isolatedId,
+  isolatedIds = [],
   language,
   showLatinSubtitle,
   availableGlbs,
@@ -422,10 +257,10 @@ export function AnatomyCanvas({
   quizHighlightTone,
   hiddenIds,
   explodeMode,
-  explodeTargetId,
   explodeSystem,
   explodeIntensity = 0.5,
   layerExplodeOffsets,
+  detachedOffsetsById = null,
   cutState,
   activeSectionPiece,
   hideSectionPinNames,
@@ -573,7 +408,8 @@ export function AnatomyCanvas({
                   layer={layers[system]}
                   showFascia={showFascia}
                   selectedId={selectedId}
-                  isolatedId={isolatedId}
+                  selectedIds={selectedIds}
+                  isolatedIds={isolatedIds}
                   quizHighlightId={quizHighlightId}
                   quizHighlightTone={quizHighlightTone}
                   hiddenIds={hiddenIds}
@@ -584,11 +420,11 @@ export function AnatomyCanvas({
                         ? explodeMode
                         : 'none'
                   }
-                  explodeTargetId={explodeSystem === system ? explodeTargetId : null}
                   explodeIntensity={explodeIntensity}
                   layerOffsetX={layerExplodeOffsets?.[system] ?? 0}
+                  detachedOffsetsById={detachedOffsetsById}
                   clipPlane={cutState?.enabled ? clipPlane : null}
-                  onSelect={(id) => onSelect(id)}
+                  onSelect={(id, options) => onSelect(id, options)}
                   onCatalogDiscovered={onCatalogDiscovered}
                 />
               ) : null,

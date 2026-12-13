@@ -14,23 +14,34 @@ import {
 import { useState } from 'react';
 import { translations } from '../../i18n/translations';
 
+const SYSTEM_DOT_CLASS = {
+  skeletal: 'bg-stone-300',
+  muscular: 'bg-rose-400/80',
+  vascular: 'bg-red-400/80',
+  nervous: 'bg-amber-300/80',
+  organs: 'bg-purple-300/80',
+};
+
 export function StructureDetailsPanel({
   language,
   showLatinSubtitle,
   structure,
+  selectedStructures = [],
   catalogById,
   landmarks,
   activeLandmarkId,
   showLandmarks,
   isIsolated,
+  isDetached = false,
   blocked,
   reviewMode,
-  explodeMode,
   hiddenStructures,
   onToggleIsolate,
   onToggleLandmarks,
   onSelectLandmark,
   onClearSelection,
+  onFocusSelectedStructure,
+  onRemoveSelectedStructure,
   onSelectRelated,
   onHideSelected,
   onRestoreHidden,
@@ -50,6 +61,7 @@ export function StructureDetailsPanel({
   const relatedItems = (structure.connections ?? []).map((id) => catalogById[id]).filter(Boolean);
   const primaryName = structure.names[language];
   const showLatin = showLatinSubtitle && language !== 'la' && structure.names.la !== primaryName;
+  const hasMultipleSelected = selectedStructures.length >= 2;
 
   const panel = (
     <div
@@ -120,12 +132,79 @@ export function StructureDetailsPanel({
             </button>
           )}
 
-          {/* Barra compacta de ações em 1 linha */}
+          {/* Lista de seleção múltipla (visível apenas quando >= 2 peças selecionadas) */}
+          {!reviewMode && hasMultipleSelected && (
+            <div className="mb-3 rounded-xl border border-white/10 bg-zinc-950/60 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Selecionados ({selectedStructures.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={onClearSelection}
+                  className="rounded-md px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 transition hover:bg-white/8 hover:text-zinc-100"
+                >
+                  Limpar
+                </button>
+              </div>
+              <div className="custom-scrollbar mt-1.5 max-h-40 space-y-1 overflow-y-auto pr-0.5">
+                {selectedStructures.map((item) => {
+                  const isActive = item.id === structure.id;
+                  const itemLabel = item.names?.[language] ?? item.names?.pt ?? item.id;
+                  const dotClass = SYSTEM_DOT_CLASS[item.system] ?? 'bg-zinc-400';
+                  return (
+                    <div
+                      key={item.id}
+                      className={`flex items-center gap-1 rounded-lg border transition ${
+                        isActive
+                          ? 'border-white/25 bg-white/10 text-white'
+                          : 'border-white/6 bg-white/[0.02] text-zinc-300 hover:border-white/15 hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onFocusSelectedStructure?.(item.id)}
+                        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-xs"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`}
+                        />
+                        <span className={`truncate ${isActive ? 'font-medium' : ''}`}>
+                          {itemLabel}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveSelectedStructure?.(item.id)}
+                        aria-label={`Remover ${itemLabel} da seleção`}
+                        title="Remover da seleção"
+                        className="mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition hover:bg-white/10 hover:text-white"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Barra compacta de ações em 1 linha (opera no conjunto selecionado quando multi) */}
           {!structure.isSectionStructure && (
             <div className={`mb-3 grid gap-1.5 ${reviewMode ? 'grid-cols-1' : 'grid-cols-3'}`}>
               <button
                 type="button"
                 onClick={onToggleIsolate}
+                title={
+                  hasMultipleSelected
+                    ? isIsolated
+                      ? 'Mostrar contexto'
+                      : `Isolar ${selectedStructures.length} estruturas`
+                    : isIsolated
+                      ? 'Mostrar contexto'
+                      : 'Isolar estrutura'
+                }
                 className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
                   isIsolated
                     ? 'border-white/30 bg-white/12 text-white'
@@ -140,6 +219,11 @@ export function StructureDetailsPanel({
                 <button
                   type="button"
                   onClick={onHideSelected}
+                  title={
+                    hasMultipleSelected
+                      ? `Ocultar ${selectedStructures.length} estruturas`
+                      : t.hideSelectedLabel
+                  }
                   className="flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
                 >
                   <EyeOff className="h-3.5 w-3.5 shrink-0" />
@@ -150,27 +234,32 @@ export function StructureDetailsPanel({
               {!reviewMode && (
                 <button
                   type="button"
-                  onClick={explodeMode === 'selected' ? onRestoreExploded : onExplodeSelected}
+                  onClick={isDetached ? onRestoreExploded : onExplodeSelected}
+                  title={
+                    isDetached
+                      ? 'Devolver ao corpo'
+                      : hasMultipleSelected
+                        ? `Destacar ${selectedStructures.length} estruturas juntas`
+                        : 'Destacar peça para fora do corpo'
+                  }
                   className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
-                    explodeMode === 'selected'
+                    isDetached
                       ? 'border-white/30 bg-white/12 text-white'
                       : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
-                  {explodeMode === 'selected' ? (
+                  {isDetached ? (
                     <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                   ) : (
                     <Expand className="h-3.5 w-3.5 shrink-0" />
                   )}
-                  <span className="truncate">
-                    {explodeMode === 'selected' ? 'Desfazer' : 'Destacar'}
-                  </span>
+                  <span className="truncate">{isDetached ? 'Devolver' : 'Destacar'}</span>
                 </button>
               )}
             </div>
           )}
 
-          {!reviewMode && explodeMode === 'selected' && (
+          {!reviewMode && isDetached && (
             <div className="mb-3 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
@@ -178,7 +267,9 @@ export function StructureDetailsPanel({
                 className="flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-200 transition hover:border-white/25 hover:bg-white/10 hover:text-white"
               >
                 <Focus className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{t.focusExplodedLabel}</span>
+                <span className="truncate">
+                  {hasMultipleSelected ? 'Focar peças' : t.focusExplodedLabel}
+                </span>
               </button>
               <button
                 type="button"

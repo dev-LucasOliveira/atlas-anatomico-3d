@@ -18,7 +18,15 @@ export const translations = {
     resetCameraTooltip: 'Resetar câmera',
     layersCombineLabel: 'Camadas',
     controlsHintDesktop:
-      'Arraste para girar · Scroll/Pinça dá zoom onde o cursor aponta · Botão direito, Shift+arrastar ou WASD/Setas movem a câmera',
+      'Girar: arrastar 1 dedo / botão esquerdo · Mover (Pan): 2 dedos no trackpad ou botão direito / Shift + arrastar · Zoom: pinça 2 dedos ou rodinha do mouse',
+    controlsItems: [
+      { label: 'Girar', desc: 'arrastar com 1 dedo / botão esquerdo' },
+      {
+        label: 'Mover (Pan)',
+        desc: 'deslizar com 2 dedos (trackpad) ou botão direito / Shift + arrastar',
+      },
+      { label: 'Zoom', desc: 'pinça com 2 dedos (trackpad) ou rodinha do mouse' },
+    ],
     controlsHintMobile: '1 dedo gira · 2 dedos zoom/mover · Toque para inspecionar',
     infoModalTitle: 'Sobre & Controles',
     controlsSectionTitle: 'Navegação 3D',
@@ -199,7 +207,13 @@ export const translations = {
     relatedStructuresLabel: 'Related Structures',
     latinNameLabel: 'Latin',
     showLatinSublabel: 'Show Latin term',
-    controlsHintDesktop: 'Drag to orbit · Scroll to zoom · Right-drag to pan',
+    controlsHintDesktop:
+      'Orbit: 1-finger drag / left-click · Pan: 2-finger swipe (trackpad) or right-drag / Shift + drag · Zoom: 2-finger pinch (trackpad) or mouse wheel',
+    controlsItems: [
+      { label: 'Orbit', desc: '1-finger drag / left mouse button' },
+      { label: 'Pan', desc: '2-finger swipe (trackpad) or right-drag / Shift + drag' },
+      { label: 'Zoom', desc: '2-finger pinch (trackpad) or mouse scroll wheel' },
+    ],
     controlsHintMobile: '1 finger orbit · 2 fingers zoom/pan · Tap to inspect',
     infoModalTitle: 'About & Controls',
     controlsSectionTitle: '3D Navigation',
