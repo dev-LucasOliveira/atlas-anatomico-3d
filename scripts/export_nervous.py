@@ -6,7 +6,7 @@ import bpy
 
 PROJECT_DIR = r"C:\Users\jjjoa\OneDrive\Documentos\projeto2027"
 NERVOUS_RAW_GLB = os.path.join(PROJECT_DIR, "public", "models", "nervous_raw.glb")
-STATUS_JSON = os.path.join(PROJECT_DIR, "scripts", "export_status.json")
+STATUS_JSON = os.path.join(PROJECT_DIR, "scripts", "export_nervous_status.json")
 
 LABEL_SUFFIX_RE = re.compile(r"\.(j|t|g|i|s|e)(\.\d+)?$", re.IGNORECASE)
 
@@ -37,9 +37,16 @@ def show_popup(message, title="Atlas Anatomico 3D", icon="INFO"):
 
 def main():
     os.makedirs(os.path.dirname(NERVOUS_RAW_GLB), exist_ok=True)
+    os.makedirs(os.path.dirname(STATUS_JSON), exist_ok=True)
     status = {"ok": False, "script": "export_nervous.py"}
 
     try:
+        if bpy.context.active_object and bpy.context.active_object.mode != "OBJECT":
+            try:
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except Exception:
+                pass
+
         nervous_col = None
         for col in bpy.data.collections:
             if col is not None and (
@@ -50,6 +57,8 @@ def main():
 
         if nervous_col is None:
             raise RuntimeError("Colecao '7: Nervous system & Sense organs' nao encontrada.")
+
+        status["found_collection"] = nervous_col.name
 
         target_names = {nervous_col.name}
         for sub in nervous_col.children_recursive:
@@ -65,20 +74,42 @@ def main():
                 o.select_set(False)
 
         selected_count = 0
-        first_mesh = None
+        mesh_count = 0
+        curve_count = 0
+        first_obj = None
+        seen_names = set()
+        exported_items = []
+        subcollection_counts = {}
 
         for obj in list(nervous_col.all_objects):
             if obj is None:
                 continue
-            if getattr(obj, "type", None) != "MESH":
-                continue
-            obj_name = getattr(obj, "name", "") or ""
-            if not obj_name or LABEL_SUFFIX_RE.search(obj_name):
+            obj_type = getattr(obj, "type", None)
+            if obj_type == "CURVE":
+                curve_data = getattr(obj, "data", None)
+                has_3d_geo = bool(
+                    curve_data
+                    and (
+                        getattr(curve_data, "bevel_depth", 0) > 0
+                        or getattr(curve_data, "bevel_object", None) is not None
+                        or getattr(curve_data, "extrude", 0) > 0
+                    )
+                )
+                if not has_3d_geo:
+                    continue
+            elif obj_type != "MESH":
                 continue
 
-            cols = [c.name.lower() for c in getattr(obj, "users_collection", []) if c is not None]
-            if any("label" in c or "line" in c for c in cols):
+            obj_name = getattr(obj, "name", "") or ""
+            if not obj_name or obj_name in seen_names or LABEL_SUFFIX_RE.search(obj_name):
                 continue
+
+            cols = [c.name for c in getattr(obj, "users_collection", []) if c is not None]
+            cols_low = [c.lower() for c in cols]
+            if any("label" in c or "line" in c for c in cols_low):
+                continue
+
+            seen_names.add(obj_name)
 
             try:
                 obj.hide_viewport = False
@@ -87,13 +118,35 @@ def main():
                 obj.select_set(True)
                 if obj.select_get():
                     selected_count += 1
-                    if first_mesh is None:
-                        first_mesh = obj
+                    if obj_type == "MESH":
+                        mesh_count += 1
+                    else:
+                        curve_count += 1
+                    if first_obj is None:
+                        first_obj = obj
+                    mats = [
+                        m.name
+                        for m in getattr(obj.data, "materials", [])
+                        if m is not None
+                    ]
+                    exported_items.append(
+                        {
+                            "name": obj_name,
+                            "type": obj_type,
+                            "collections": cols,
+                            "materials": mats,
+                        }
+                    )
+                    for c in cols:
+                        subcollection_counts[c] = subcollection_counts.get(c, 0) + 1
             except Exception:
                 continue
 
-        if first_mesh is not None:
-            view_layer.objects.active = first_mesh
+        if first_obj is not None:
+            view_layer.objects.active = first_obj
+
+        if selected_count == 0:
+            raise RuntimeError("Nenhuma estrutura do sistema nervoso foi selecionada.")
 
         bpy.ops.export_scene.gltf(
             filepath=NERVOUS_RAW_GLB,
@@ -102,17 +155,22 @@ def main():
         )
 
         status["ok"] = True
-        status["nervous_meshes_selected"] = selected_count
-        status["nervous_glb_bytes"] = (
+        status["nervous_objects_selected"] = selected_count
+        status["mesh_count"] = mesh_count
+        status["curve_count"] = curve_count
+        status["nervous_raw_glb_bytes"] = (
             os.path.getsize(NERVOUS_RAW_GLB) if os.path.exists(NERVOUS_RAW_GLB) else 0
         )
+        status["subcollection_counts"] = dict(sorted(subcollection_counts.items()))
+        status["items"] = exported_items
+
         with open(STATUS_JSON, "w", encoding="utf-8") as f:
             json.dump(status, f, indent=2, ensure_ascii=False)
 
         show_popup(
             f"Concluido com sucesso!\n"
-            f"Sistema Nervoso exportado: {selected_count} estruturas.\n"
-            f"Pode avisar 'pronto' no VS Code!"
+            f"Sistema Nervoso exportado: {selected_count} estruturas ({mesh_count} malhas + {curve_count} nervos/curvas).\n"
+            f"Pode avisar 'pronto' no chat!"
         )
 
     except Exception as exc:

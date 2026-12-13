@@ -410,7 +410,11 @@ export function App() {
         explodeSystem === selectedStructure.system &&
         (explodeMode === 'all' ||
           (explodeMode === 'selected' && explodeTargetId === selectedStructure.id));
-      const offset = isSelectedExploded ? selectedStructure.explodeOffset : [0, 0, 0];
+      const offset = isSelectedExploded
+        ? explodeMode === 'selected'
+          ? (selectedStructure.explodeSelectedOffset ?? selectedStructure.explodeOffset)
+          : selectedStructure.explodeOffset
+        : [0, 0, 0];
       const cam = getLandmarkCamera(landmark, offset);
       cameraSeq.current += 1;
       setCameraCommand({ id: cameraSeq.current, ...cam });
@@ -730,7 +734,7 @@ export function App() {
     setExplodeTargetId(selectedId);
     setExplodeSystem(selectedStructure.system);
     setIsolatedId(selectedId);
-    const cam = getExplodedStructureCamera(selectedStructure);
+    const cam = getExplodedStructureCamera(selectedStructure, 'selected');
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
   }, [selectedId, selectedStructure]);
@@ -764,10 +768,10 @@ export function App() {
   const handleFocusExploded = useCallback(() => {
     if (!selectedStructure) return;
     setIsolatedId(selectedId);
-    const cam = getExplodedStructureCamera(selectedStructure);
+    const cam = getExplodedStructureCamera(selectedStructure, explodeMode);
     cameraSeq.current += 1;
     setCameraCommand({ id: cameraSeq.current, ...cam });
-  }, [selectedId, selectedStructure]);
+  }, [explodeMode, selectedId, selectedStructure]);
 
   const handleShowWholeModel = useCallback(() => {
     setIsolatedId(null);

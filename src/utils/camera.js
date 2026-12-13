@@ -24,9 +24,12 @@ export function getStructureCamera(structure) {
   };
 }
 
-export function getExplodedStructureCamera(structure) {
+export function getExplodedStructureCamera(structure, mode = 'all') {
   const [tx, ty, tz] = structure.focusTarget;
-  const [ox, oy, oz] = structure.explodeOffset ?? [0, 0, 0];
+  const [ox, oy, oz] =
+    (mode === 'selected'
+      ? (structure.explodeSelectedOffset ?? structure.explodeOffset)
+      : structure.explodeOffset) ?? [0, 0, 0];
   const explodedStructure = {
     ...structure,
     focusTarget: [tx + ox, ty + oy, tz + oz],

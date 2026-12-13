@@ -2,6 +2,7 @@ import { Html, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { computeSystemExplodeOffsets } from '../../utils/explode';
 import { isFasciaOrBursa, resolveDynamicAnatomyEntry } from '../../utils/zAnatomyCatalog';
 import { EXPLODE_FRAME_PRIORITY, explodeWrapperName } from './useExplodeFollow';
 
@@ -109,9 +110,17 @@ function resolveMaterialSpec(srcMat, system, partName, isMirrored) {
     else if (/^interlobar sulci/i.test(matName)) color.set('#7d5c55');
     else if (/^nerve/i.test(matName)) color.set('#e8c547');
     else if (/^bone/i.test(matName)) color.set('#ebe2d0');
+    else if (/^cornea/i.test(matName)) color.set('#c8e4f4');
+    else if (/^iris/i.test(matName)) color.set('#4a6b8a');
+    else if (/^eye$/i.test(matName)) color.set('#eef2f5');
+    else if (/^orbicularis/i.test(matName)) color.set('#b53a36');
   }
 
-  const baseOpacity = /fascia|peritoneum/i.test(matName) ? 0.3 : (srcMat?.opacity ?? 1);
+  const baseOpacity = /fascia|peritoneum/i.test(matName)
+    ? 0.3
+    : /^cornea/i.test(matName)
+      ? 0.35
+      : (srcMat?.opacity ?? 1);
   const shininess = system === 'vascular' ? 26 : system === 'skeletal' ? 16 : 12;
   const hex = color.getHexString();
 
@@ -258,12 +267,7 @@ function GlbScene({
       }
     });
 
-    const systemCenter = new THREE.Vector3();
-    const targetCount = structuresMap.size;
-    for (const entry of structuresMap.values()) {
-      systemCenter.add(new THREE.Vector3(...entry.focusTarget));
-    }
-    if (targetCount > 0) systemCenter.multiplyScalar(1 / targetCount);
+    const computedOffsets = computeSystemExplodeOffsets(structuresMap.values());
 
     const wrappersMap = new Map();
     for (const [partId, meshes] of partMeshesMap.entries()) {
@@ -277,36 +281,17 @@ function GlbScene({
       wrappersMap.set(partId, wrapper);
 
       const entry = structuresMap.get(partId);
-      const focus = entry?.focusTarget ? new THREE.Vector3(...entry.focusTarget) : new THREE.Vector3();
-      const direction = focus.clone().sub(systemCenter);
-      if (direction.lengthSq() < 0.0001) {
-        const hash = hashString(partId);
-        direction.set(
-          hash % 2 === 0 ? 1 : -1,
-          ((hash >> 1) % 2 === 0 ? 0.35 : -0.35),
-          ((hash >> 2) % 2 === 0 ? 0.25 : -0.25),
-        );
-      }
-      direction.normalize();
-
-      const bounds = entry?.bounds;
-      const maxDim = bounds
-        ? Math.max(
-            bounds.max[0] - bounds.min[0],
-            bounds.max[1] - bounds.min[1],
-            bounds.max[2] - bounds.min[2],
-            0.02,
-          )
-        : 0.2;
+      const offsets = computedOffsets.get(partId) ?? {
+        systemOffset: [0, 0, 0],
+        selectedOffset: [0, 0, 0],
+      };
       explodeData.set(partId, {
-        direction,
-        distance: THREE.MathUtils.clamp(maxDim * 1.45, 0.16, 0.72),
+        systemTarget: new THREE.Vector3(...offsets.systemOffset),
+        selectedTarget: new THREE.Vector3(...offsets.selectedOffset),
       });
       if (entry) {
-        entry.explodeOffset = direction
-          .clone()
-          .multiplyScalar(THREE.MathUtils.clamp(maxDim * 1.45, 0.16, 0.72))
-          .toArray();
+        entry.explodeOffset = offsets.systemOffset;
+        entry.explodeSelectedOffset = offsets.selectedOffset;
       }
     }
 
@@ -337,13 +322,15 @@ function GlbScene({
     }
 
     for (const [partId, wrapper] of partWrappersMap.entries()) {
-      const shouldExplode =
-        explodeMode === 'all' ||
-        (explodeMode === 'selected' && partId === explodeTargetId);
       const data = partExplodeData.get(partId);
-      const target = shouldExplode
-        ? data.direction.clone().multiplyScalar(data.distance)
-        : new THREE.Vector3();
+      let target;
+      if (explodeMode === 'all') {
+        target = data?.systemTarget ? data.systemTarget.clone() : new THREE.Vector3();
+      } else if (explodeMode === 'selected' && partId === explodeTargetId) {
+        target = data?.selectedTarget ? data.selectedTarget.clone() : new THREE.Vector3();
+      } else {
+        target = new THREE.Vector3();
+      }
       wrapper.userData.explodeTarget = target;
     }
     animationActiveRef.current = true;
