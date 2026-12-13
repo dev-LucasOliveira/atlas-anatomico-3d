@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { isFasciaOrBursa, resolveDynamicAnatomyEntry } from '../../utils/zAnatomyCatalog';
+import { EXPLODE_FRAME_PRIORITY, explodeWrapperName } from './useExplodeFollow';
 
 const NOOP_RAYCAST = () => {};
 const DEFAULT_RAYCAST = THREE.Mesh.prototype.raycast;
@@ -262,7 +263,7 @@ function GlbScene({
     const wrappersMap = new Map();
     for (const [partId, meshes] of partMeshesMap.entries()) {
       const wrapper = new THREE.Group();
-      wrapper.name = `explode:${partId}`;
+      wrapper.name = explodeWrapperName(partId);
       wrapper.userData.partId = partId;
       clone.add(wrapper);
       for (const mesh of meshes) {
@@ -370,7 +371,7 @@ function GlbScene({
     } else {
       invalidate();
     }
-  });
+  }, EXPLODE_FRAME_PRIORITY);
 
   // Atualiza opacidade/isolamento direto nos poucos materiais compartilhados do pool
   useEffect(() => {
