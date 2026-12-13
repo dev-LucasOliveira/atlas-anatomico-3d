@@ -1,34 +1,18 @@
-import { BookOpen, Bot, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { translations } from '../../i18n/translations';
 
 export function StudyDock({
   open = true,
-  activeTab,
+  language = 'pt',
   selectedTitle,
   cameraBar,
-  onTabChange,
   onClose,
   structureContent,
-  tutorContent,
 }) {
-  const t = translations.pt;
+  const t = language === 'en' ? translations.en : translations.pt;
   // Estados de altura no celular e tablet: 'peek' (mínimo), 'half' (padrão), 'full' (expandido)
   const [sheetSize, setSheetSize] = useState('half');
-
-  const tabs = [
-    { id: 'structure', label: t.studyStructureTab, icon: BookOpen },
-    { id: 'tutor', label: t.studyTutorTab, icon: Bot },
-  ];
-
-  const handleTabSelect = (id) => {
-    onTabChange(id);
-    if (sheetSize === 'peek') {
-      setSheetSize(id === 'tutor' ? 'full' : 'half');
-    } else if (id === 'tutor' && sheetSize === 'half') {
-      setSheetSize('full');
-    }
-  };
 
   const cycleSize = () => {
     setSheetSize((prev) => (prev === 'half' ? 'full' : prev === 'full' ? 'peek' : 'half'));
@@ -52,7 +36,7 @@ export function StudyDock({
   return (
     <aside
       aria-hidden={!open}
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col transition-all duration-200 ease-out md:inset-x-auto md:bottom-3 md:left-1/2 md:w-[min(680px,calc(100vw-2rem))] md:-translate-x-1/2 xl:bottom-16 xl:left-auto xl:right-4 xl:top-28 xl:w-[376px] xl:translate-x-0 ${
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col transition-all duration-200 ease-out md:inset-x-auto md:bottom-3 md:left-1/2 md:w-[min(680px,calc(100vw-2rem))] md:-translate-x-1/2 xl:bottom-16 xl:left-auto xl:right-4 xl:top-28 xl:w-[352px] xl:translate-x-0 2xl:w-[364px] ${
         open
           ? 'translate-y-0 opacity-100 xl:translate-x-0'
           : 'translate-y-4 opacity-0 xl:translate-y-0 xl:translate-x-4'
@@ -74,54 +58,27 @@ export function StudyDock({
           <span className="h-1 w-10 rounded-full bg-white/25" />
         </button>
 
-        {/* Barra de abas e controles do sheet */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/8 px-3 py-2">
-          <div role="tablist" aria-label={t.studyTabsLabel} className="flex min-w-0 items-center gap-1">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === id}
-                tabIndex={activeTab === id ? 0 : -1}
-                onClick={() => handleTabSelect(id)}
-                onKeyDown={(event) => {
-                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-                  event.preventDefault();
-                  const currentIndex = tabs.findIndex((tab) => tab.id === id);
-                  const direction = event.key === 'ArrowRight' ? 1 : -1;
-                  const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
-                  handleTabSelect(tabs[nextIndex].id);
-                  event.currentTarget.parentElement
-                    ?.querySelectorAll('[role="tab"]')
-                    [nextIndex]?.focus();
-                }}
-                className={`flex min-h-[36px] min-w-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
-                  activeTab === id
-                    ? 'bg-white text-zinc-950'
-                    : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-100'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            ))}
-
+        {/* Cabeçalho exclusivo de Estrutura */}
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <BookOpen className="h-3.5 w-3.5 shrink-0 text-zinc-300" />
+            <h2 className="shrink-0 text-xs font-semibold text-zinc-100">
+              {t.studyStructureTab ?? 'Estrutura'}
+            </h2>
             {sheetSize === 'peek' && selectedTitle && (
-              <span className="ml-1 truncate text-xs font-medium text-zinc-300 xl:hidden">
+              <span className="truncate text-xs text-zinc-400 xl:hidden">
                 · {selectedTitle}
               </span>
             )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            {/* Recolher para barra mínima / restaurar (celular e tablet) */}
             <button
               type="button"
               onClick={sheetSize === 'peek' ? togglePeek : toggleExpand}
               aria-label={sheetSize === 'full' ? 'Reduzir painel' : 'Expandir painel'}
               title={sheetSize === 'full' ? 'Reduzir painel' : 'Expandir painel'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-white/10 hover:text-white xl:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-white/10 hover:text-white xl:hidden"
             >
               {sheetSize === 'full' ? (
                 <ChevronDown className="h-4 w-4" />
@@ -136,7 +93,7 @@ export function StudyDock({
                 onClick={togglePeek}
                 aria-label="Minimizar painel"
                 title="Minimizar para ver o modelo 3D"
-                className="flex h-9 items-center justify-center rounded-xl px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-white/10 hover:text-white xl:hidden"
+                className="flex h-8 items-center justify-center rounded-xl px-2 text-[11px] font-medium text-zinc-400 transition hover:bg-white/10 hover:text-white xl:hidden"
               >
                 Ver 3D
               </button>
@@ -145,23 +102,21 @@ export function StudyDock({
             <button
               type="button"
               onClick={onClose}
-              aria-label={t.studyClose}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-white/10 hover:text-white"
+              aria-label={t.studyClose ?? 'Fechar painel'}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* Conteúdo rolável (oculto no estado 'peek' no celular/tablet) */}
+        {/* Conteúdo rolável da ficha técnica */}
         <div
-          role="tabpanel"
           className={`custom-scrollbar min-h-0 flex-1 overflow-y-auto ${
             sheetSize === 'peek' ? 'hidden xl:block' : 'block'
           }`}
         >
-          {activeTab === 'structure' && structureContent}
-          {activeTab === 'tutor' && tutorContent}
+          {structureContent}
         </div>
       </section>
     </aside>

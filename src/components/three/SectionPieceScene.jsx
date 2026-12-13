@@ -175,6 +175,9 @@ function SectionPieceInner({
           if ('metalness' in mat && typeof mat.metalness === 'number') {
             mat.metalness = Math.min(mat.metalness, 0.05);
           }
+          if ('envMapIntensity' in mat) {
+            mat.envMapIntensity = 0.78;
+          }
         }
       }
     });

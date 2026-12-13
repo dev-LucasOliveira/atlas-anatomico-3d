@@ -1,7 +1,5 @@
 import { Environment, Html, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
@@ -12,11 +10,25 @@ import { LandmarkPins } from './LandmarkPins';
 import { SectionPieceScene } from './SectionPieceScene';
 import { useExplodeFollow } from './useExplodeFollow';
 
-const CAMERA_DAMP_LAMBDA = 7.2;
+const CAMERA_DAMP_LAMBDA = 5.4;
 // Pausa entre eventos de scroll que separa um gesto do seguinte
 const WHEEL_GESTURE_GAP_MS = 160;
 const MIN_DISTANCE = 0.05;
 const MAX_DISTANCE = 6.5;
+
+const CLINICAL_TONE_MAPPING = THREE.AgXToneMapping ?? THREE.NeutralToneMapping;
+
+function CameraFillLight({ intensity = 0.28 }) {
+  const lightRef = useRef(null);
+
+  useFrame(({ camera }) => {
+    const light = lightRef.current;
+    if (!light) return;
+    light.position.copy(camera.position);
+  });
+
+  return <directionalLight ref={lightRef} intensity={intensity} color="#f5f8ff" />;
+}
 
 function createStudioBackgroundTexture() {
   const size = 256;
@@ -322,9 +334,9 @@ function FloatingLabel({ structure, activeLandmark, language, showLatinSubtitle 
   return (
     <group ref={groupRef}>
       <Html
-        position={[x, y + (activeLandmark ? 0.085 : 0.055), z]}
+        position={[x, y + (activeLandmark ? 0.045 : 0.05), z]}
         center
-        style={{ pointerEvents: 'none', transform: 'translate3d(0, -18px, 0)' }}
+        style={{ pointerEvents: 'none', transform: 'translate3d(0, -10px, 0)' }}
       >
         <div className="whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950/95 px-2.5 py-1.5 text-center shadow-xl">
           <p className="text-xs font-medium text-zinc-100">{primaryName}</p>
@@ -391,6 +403,7 @@ function CutPlaneSync({ clipPlane, cutState }) {
 }
 
 export function AnatomyCanvas({
+  theme = 'dark',
   layers,
   activatedSystems,
   showFascia,
@@ -425,6 +438,7 @@ export function AnatomyCanvas({
 }) {
   const studioBg = useMemo(() => createStudioBackgroundTexture(), []);
   const clipPlane = useMemo(() => createClipPlane(), []);
+  const isLightTheme = theme === 'light';
   const activeStructure = selectedId ? catalogById[selectedId] : undefined;
   const activeLandmark = activeLandmarkId
     ? landmarks.find((lm) => lm.id === activeLandmarkId)
@@ -434,14 +448,14 @@ export function AnatomyCanvas({
     <div className="canvas-touch-area relative h-full w-full bg-[#0d0f13]">
       <Canvas
         frameloop="demand"
-        dpr={[1, 1.5]}
+        dpr={[1, 2]}
         gl={{
           alpha: false,
           stencil: false,
           powerPreference: 'high-performance',
           antialias: true,
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMapping: CLINICAL_TONE_MAPPING,
+          toneMappingExposure: isLightTheme ? 0.98 : 1.08,
         }}
         camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
         onCreated={({ gl }) => {
@@ -455,62 +469,74 @@ export function AnatomyCanvas({
       >
         <primitive object={studioBg} attach="background" />
 
-        {/* Ambiente leve de estúdio médico (PMREM procedural, 0 KB de HDRI externo, 1 frame) */}
-        <Environment resolution={128} frames={1}>
+        {/* IBL procedural de estúdio médico (resolution=256, frames=1: assa uma única vez, 0 KB externo) */}
+        <Environment
+          resolution={256}
+          frames={1}
+          environmentIntensity={isLightTheme ? 0.72 : 0.95}
+        >
+          {/* Softbox superior neutro */}
           <Lightformer
             form="rect"
-            intensity={1.1}
-            color="#fff8ee"
-            position={[2.5, 4.0, 3.0]}
-            scale={[5, 5, 1]}
-            target={[0, 0.9, 0]}
+            intensity={1.35}
+            color="#ffffff"
+            position={[0.6, 4.2, 2.4]}
+            scale={[6, 5, 1]}
+            target={[0, 0.95, 0]}
           />
+          {/* Preenchimento lateral frio suave */}
           <Lightformer
             form="rect"
-            intensity={0.85}
-            color="#dbeafe"
-            position={[-3.5, 1.8, 2.0]}
-            scale={[4, 6, 1]}
-            target={[0, 0.9, 0]}
+            intensity={0.9}
+            color="#dce8ff"
+            position={[-3.8, 1.8, 2.2]}
+            scale={[4.5, 6, 1]}
+            target={[0, 0.95, 0]}
           />
+          {/* Recorte traseiro suave */}
           <Lightformer
             form="ring"
-            intensity={1.1}
-            color="#f8fafc"
-            position={[-1.5, 3.2, -3.5]}
-            scale={4}
-            target={[0, 0.9, 0]}
+            intensity={1.3}
+            color="#e4efff"
+            position={[-1.2, 3.0, -3.6]}
+            scale={4.5}
+            target={[0, 0.95, 0]}
           />
+          {/* Rebatedor inferior sutil para cavidades */}
           <Lightformer
             form="rect"
-            intensity={0.4}
-            color="#27272a"
-            position={[0, -2.5, 0]}
+            intensity={0.45}
+            color="#333a47"
+            position={[0, -2.5, 0.5]}
             rotation={[-Math.PI / 2, 0, 0]}
             scale={[6, 6, 1]}
           />
         </Environment>
 
-        {/* Iluminação em 3 pontos equilibrada (meio-termo natural de estúdio médico) */}
-        <ambientLight intensity={activeSectionPiece ? 0.82 : 0.48} />
+        {/* Rig de iluminação de estúdio médico: Hemisphere + 3 pontos + micro-fill de câmera */}
         <hemisphereLight
-          args={['#f8fafc', '#1f232b', activeSectionPiece ? 0.78 : 0.58]}
+          args={['#eef3ff', '#2a2f3a', activeSectionPiece ? 0.65 : 0.55]}
         />
+        {/* Key Light frontal superior-direita */}
         <directionalLight
-          position={[2.4, 3.4, 3.0]}
-          intensity={activeSectionPiece ? 0.9 : 1.15}
-          color="#fff9f2"
+          position={[2.6, 3.6, 3.2]}
+          intensity={activeSectionPiece ? 1.15 : 1.45}
+          color="#fffcf5"
         />
+        {/* Fill Light frontal esquerda-baixa */}
         <directionalLight
-          position={[-2.8, 1.6, 2.2]}
-          intensity={activeSectionPiece ? 0.55 : 0.48}
-          color="#e2eeff"
+          position={[-2.8, 1.2, 2.4]}
+          intensity={0.45}
+          color="#dce8ff"
         />
+        {/* Rim Light traseira superior para recorte contra o fundo grafite */}
         <directionalLight
-          position={[-1.6, 2.8, -2.8]}
-          intensity={activeSectionPiece ? 0.55 : 0.65}
-          color="#f4f4f5"
+          position={[-1.4, 3.0, -3.2]}
+          intensity={isLightTheme ? 0.55 : activeSectionPiece ? 0.72 : 0.9}
+          color="#e4efff"
         />
+        {/* Micro-fill acoplado à câmera para legibilidade em zoom interno/posterior */}
+        <CameraFillLight intensity={activeSectionPiece ? 0.25 : 0.3} />
 
         {/* Base circular minimalista abaixo dos pés */}
         {!activeSectionPiece && (
@@ -589,21 +615,6 @@ export function AnatomyCanvas({
 
             <CutPlaneSync clipPlane={clipPlane} cutState={cutState} />
           </>
-        )}
-
-        {!sectionGridMode && (
-          <EffectComposer multisampling={0} enableNormalPass={false}>
-            <N8AO
-              halfRes
-              aoRadius={0.055}
-              distanceFalloff={1.0}
-              intensity={0.85}
-              denoiseSamples={4}
-              denoiseRadius={12}
-              color="#0b0d12"
-            />
-            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-          </EffectComposer>
         )}
 
         <CameraRig command={cameraCommand} />

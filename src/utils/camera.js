@@ -81,9 +81,42 @@ export function getExplodeFramingCamera({
   };
 }
 
+const MIN_STRUCTURE_FOCUS_DIST = 0.28;
+const MIN_LANDMARK_FOCUS_DIST = 0.32;
+
+const POSTERIOR_STRUCTURE_REGEX =
+  /glute|supraspinat|infraspinat|teres|trapezius|latissimus|rhomboid|scapula|sacrum|coccyx|erector|semispinalis|multifidus|rotatores|splenius|soleus|gastrocnemius|hamstring|semitendinos|semimembranos|biceps femoris|poplite|triceps brachii|anconeus|posterior|dorsi|calcane|achilles|occipital|suboccipital|levator scapulae|serratus posterior|quadratus lumborum|piriformis|gemellus|obturator internus|quadratus femoris|vertebra|escapula|trapezio|gluteo|sacro|coccix|romboide|redondo|infraespinhal|supraespinhal|gastrocnemio|soleo|calcaneo|triceps braquial|latissimo|dorsal/i;
+
+export function isPosteriorStructure(structure, centerZ = 0) {
+  const label = [
+    structure?.id,
+    structure?.names?.en,
+    structure?.names?.pt,
+    structure?.names?.la,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  if (POSTERIOR_STRUCTURE_REGEX.test(label)) return true;
+  return typeof centerZ === 'number' && centerZ < -0.045;
+}
+
 export function getStructureCamera(structure) {
   const [tx, ty, tz] = structure.focusTarget;
-  const [ox, oy, oz] = structure.cameraOffset ?? [0.35, 0.12, 0.65];
+  let [ox, oy, oz] = structure.cameraOffset ?? [0.35, 0.12, 0.65];
+
+  // Garante vista posterior (-Z) para estruturas dorsais/posteriores e anterior (+Z) para anteriores
+  const shouldBePosterior = isPosteriorStructure(structure, tz);
+  if (shouldBePosterior && oz > 0) {
+    oz = -oz;
+  }
+
+  const dist = Math.hypot(ox, oy, oz);
+  if (dist > 0 && dist < MIN_STRUCTURE_FOCUS_DIST) {
+    const scale = MIN_STRUCTURE_FOCUS_DIST / dist;
+    ox *= scale;
+    oy *= scale;
+    oz *= scale;
+  }
   return {
     target: [tx, ty, tz],
     position: [tx + ox, ty + oy, tz + oz],
@@ -134,23 +167,25 @@ export function getLandmarkCamera(landmark, offset = [0, 0, 0]) {
   const lx = bx + ox;
   const ly = by + oy;
   const lz = bz + oz;
+  // Desloca levemente o target para cima para manter o landmark e o rótulo abaixo da barra superior
+  const targetY = ly + 0.02;
 
   let position;
   if (landmark.dir) {
     const [dx, dy, dz] = landmark.dir;
-    const dist = landmark.camDist ?? 0.22;
+    const dist = Math.max(landmark.camDist ?? 0.34, MIN_LANDMARK_FOCUS_DIST);
     const len = Math.hypot(dx, dy + 0.16, dz) || 1;
     position = [
       lx + (dx / len) * dist,
-      ly + ((dy + 0.16) / len) * dist,
+      targetY + ((dy + 0.16) / len) * dist,
       lz + (dz / len) * dist,
     ];
   } else {
-    position = [lx + (bx >= 0 ? 0.14 : -0.14), ly + 0.05, lz + 0.28];
+    position = [lx + (bx >= 0 ? 0.18 : -0.18), targetY + 0.06, lz + 0.34];
   }
 
   return {
-    target: [lx, ly, lz],
+    target: [lx, targetY, lz],
     position,
   };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-const MUSCLE_PALETTE = ['#a8322e', '#9c2c29', '#b53d37', '#8f2624', '#ad3632'];
-const BONE_PALETTE = ['#ebe1ce', '#e6dac4', '#efe6d6', '#e2d5be'];
+const MUSCLE_PALETTE = ['#bf332c', '#b02b25', '#cc3e35', '#a12520', '#c4372f'];
+const BONE_PALETTE = ['#f2e6cf', '#ecdec2', '#f6ebd7', '#e8d8ba'];
 
 function hashString(str) {
   let h = 0;
@@ -189,9 +189,9 @@ export function resolveAnatomyMaterialSpec(srcMat, system, partName, isMirrored)
 
   if (system === 'skeletal') {
     surfaceMode = isTendon ? 3 : 1;
-    roughness = isTendon ? 0.42 : 0.68;
+    roughness = isTendon ? 0.42 : 0.72;
     clearcoat = isTendon ? 0.08 : 0;
-    envMapIntensity = isTendon ? 0.55 : 0.45;
+    envMapIntensity = isTendon ? 0.65 : 0.6;
     usePhysical = isTendon;
 
     if (/^bone/i.test(matName) || metalness > 0.25) {
@@ -209,62 +209,65 @@ export function resolveAnatomyMaterialSpec(srcMat, system, partName, isMirrored)
       surfaceMode = 2;
       roughness = 0.54;
       clearcoat = 0;
-      envMapIntensity = 0.5;
+      envMapIntensity = 0.7;
       usePhysical = false;
     } else if (/tendon|aponeurosis/i.test(matName)) {
       color.set('#ead8d2');
       surfaceMode = 3;
-      roughness = 0.4;
+      roughness = 0.42;
       clearcoat = 0.08;
       clearcoatRoughness = 0.38;
-      envMapIntensity = 0.58;
+      envMapIntensity = 0.65;
       usePhysical = true;
     } else {
       surfaceMode = 3;
-      roughness = 0.5;
-      envMapIntensity = 0.5;
+      roughness = 0.54;
+      envMapIntensity = 0.65;
     }
   } else if (system === 'vascular') {
     if (metalness > 0.25) {
-      color.set('#9e252a');
+      color.set('#c4282e');
+    } else {
+      color.offsetHSL(0, 0.12, 0.03);
     }
     surfaceMode = 5;
-    roughness = 0.42;
+    roughness = 0.36;
     clearcoat = 0.12;
-    clearcoatRoughness = 0.36;
-    envMapIntensity = 0.62;
+    clearcoatRoughness = 0.34;
+    envMapIntensity = 0.9;
     usePhysical = true;
   } else if (system === 'organs') {
     if (/^organ/i.test(matName) || /^bronchi/i.test(matName) || /^lymph/i.test(matName)) {
       color.set(getOrganColorByName(partName));
     }
+    color.offsetHSL(0, 0.1, 0.03);
     surfaceMode = 4;
-    roughness = 0.5;
+    roughness = 0.38;
     clearcoat = 0.1;
-    clearcoatRoughness = 0.4;
-    envMapIntensity = 0.55;
+    clearcoatRoughness = 0.36;
+    envMapIntensity = 0.85;
     usePhysical = true;
   } else if (system === 'nervous') {
-    if (/^frontal lobe/i.test(matName)) color.set('#dc9587');
-    else if (/^parietal lobe/i.test(matName)) color.set('#d6ae86');
-    else if (/^temporal lobe/i.test(matName)) color.set('#c6957e');
-    else if (/^occipital lobe/i.test(matName)) color.set('#b49099');
-    else if (/^limbic lobe/i.test(matName)) color.set('#d08189');
-    else if (/^insula/i.test(matName)) color.set('#c4867a');
+    if (/^frontal lobe/i.test(matName)) color.set('#e69484');
+    else if (/^parietal lobe/i.test(matName)) color.set('#e0b182');
+    else if (/^temporal lobe/i.test(matName)) color.set('#d1957a');
+    else if (/^occipital lobe/i.test(matName)) color.set('#bf909c');
+    else if (/^limbic lobe/i.test(matName)) color.set('#db7f88');
+    else if (/^insula/i.test(matName)) color.set('#cf8578');
     else if (/^interlobar sulci/i.test(matName)) color.set('#73524b');
-    else if (/^nerve/i.test(matName)) color.set('#e6c242');
-    else if (/^bone/i.test(matName)) color.set('#ebe2d0');
+    else if (/^nerve/i.test(matName)) color.set('#f2cb3d');
+    else if (/^bone/i.test(matName)) color.set('#f2e6cf');
     else if (/^cornea/i.test(matName)) color.set('#c8e4f4');
-    else if (/^iris/i.test(matName)) color.set('#4a6b8a');
+    else if (/^iris/i.test(matName)) color.set('#4a7299');
     else if (/^eye$/i.test(matName)) color.set('#eef2f5');
-    else if (/^orbicularis/i.test(matName)) color.set('#b53a36');
+    else if (/^orbicularis/i.test(matName)) color.set('#c4372f');
 
     const isNerve = /^nerve/i.test(matName);
     surfaceMode = isNerve ? 5 : 4;
-    roughness = isNerve ? 0.42 : 0.52;
-    clearcoat = isNerve ? 0.1 : 0.1;
+    roughness = 0.48;
+    clearcoat = 0.08;
     clearcoatRoughness = 0.42;
-    envMapIntensity = 0.55;
+    envMapIntensity = 0.65;
     usePhysical = true;
   }
 
@@ -300,13 +303,15 @@ export function getPooledAnatomyMaterial(pool, srcMat, system, partName, isMirro
     emissive: new THREE.Color('#000000'),
     emissiveIntensity: 0,
     roughness: spec.roughness,
-    metalness: 0.02,
+    metalness: 0.0,
     envMapIntensity: spec.envMapIntensity,
     side: spec.side,
     transparent: spec.baseOpacity < 0.99,
     opacity: spec.baseOpacity,
     depthWrite: spec.baseOpacity >= 0.99,
   };
+  if (srcMat?.normalMap) baseParams.normalMap = srcMat.normalMap;
+  if (srcMat?.aoMap) baseParams.aoMap = srcMat.aoMap;
 
   const mat = spec.usePhysical
     ? new THREE.MeshPhysicalMaterial({
@@ -343,7 +348,7 @@ export function createHighlightedAnatomyClone(baseMat, tone = 'selected') {
     correct: '#16a34a',
     wrong: '#dc2626',
   };
-  const emissiveIntensity = tone === 'target' ? 0.85 : 0.52;
+  const emissiveIntensity = tone === 'target' ? 0.65 : 0.44;
   const highlighted = baseMat.clone();
   highlighted.emissive.set(emissiveColors[tone] ?? emissiveColors.selected);
   highlighted.emissiveIntensity = emissiveIntensity;

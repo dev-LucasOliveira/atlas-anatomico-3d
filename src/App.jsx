@@ -132,7 +132,19 @@ export function App() {
   const [isolatedId, setIsolatedId] = useState(null);
   const [infoOpen, setInfoOpen] = useState(false);
   const [studyDockOpen, setStudyDockOpen] = useState(false);
-  const [studyDockTab, setStudyDockTab] = useState('structure');
+  const [tutorOpen, setTutorOpen] = useState(false);
+  const [selectionMeta, setSelectionMeta] = useState({ source: 'user', seq: 0 });
+
+  const markSelectionSource = useCallback((source) => {
+    setSelectionMeta((prev) => ({ source, seq: prev.seq + 1 }));
+  }, []);
+
+  const openStructureDock = useCallback(() => {
+    setStudyDockOpen(true);
+    if (window.innerWidth < 1536) {
+      setTutorOpen(false);
+    }
+  }, []);
   const [showFascia, setShowFascia] = useState(false);
   const [glbCatalogMap, setGlbCatalogMap] = useState({});
   const [noticeText, setNoticeText] = useState(null);
@@ -184,6 +196,8 @@ export function App() {
   const cameraSeq = useRef(0);
   const [cameraCommand, setCameraCommand] = useState(null);
   const muscularAutoDimmedRef = useRef(false);
+  const skeletalAutoDimmedRef = useRef(false);
+  const autoEnabledMuscularRef = useRef(false);
 
   const availableGlbs = useAvailableGlbSystems();
   const structureIndex = useStructureIndex(availableGlbs);
@@ -260,9 +274,19 @@ export function App() {
     (activeLabSpecimen ? null : selectedId ? (catalogById[selectedId] ?? null) : null);
   const tutorStructure = useMemo(() => {
     if (selectedStructure) return selectedStructure;
-    if (activeLabSpecimen) return labSpecimenToCatalogEntry(activeLabSpecimen);
+    if (activeLabSpecimen && !labExamMode) return labSpecimenToCatalogEntry(activeLabSpecimen);
     return null;
-  }, [activeLabSpecimen, selectedStructure]);
+  }, [activeLabSpecimen, labExamMode, selectedStructure]);
+  const tutorBlockedByQuiz = quizStatus === 'active';
+  const tutorBlockedByLabExam = Boolean(
+    activeLabSpecimen && labExamMode && !selectedLabPinStructure,
+  );
+  const tutorBlocked = tutorBlockedByQuiz || tutorBlockedByLabExam;
+  const tutorBlockedReason = tutorBlockedByQuiz
+    ? (language === 'en' ? translations.en : translations.pt).aiTutorBlockedQuiz
+    : tutorBlockedByLabExam
+      ? (language === 'en' ? translations.en : translations.pt).aiTutorBlockedLabExam
+      : '';
   const queuedTarget = quizQueue[quizIndex] ?? null;
   const quizTarget = queuedTarget ? (catalogById[queuedTarget.id] ?? queuedTarget) : null;
   const quizWrongStructure = quizWrongId ? (catalogById[quizWrongId] ?? null) : null;
@@ -312,6 +336,17 @@ export function App() {
     () => getLandmarksForStructure(selectedStructure),
     [selectedStructure],
   );
+  const tutorContextExtras = useMemo(
+    () => ({
+      catalogById: allCatalogById,
+      landmarks: activeLandmarks,
+      activeLandmarkId,
+      activeSystems: visibleSystems,
+      cutState,
+      mode: appMode === 'lab' ? 'lab' : 'atlas',
+    }),
+    [activeLandmarkId, activeLandmarks, allCatalogById, appMode, cutState, visibleSystems],
+  );
 
   const focusCamera = useCallback((structure, getCamera = getStructureCamera) => {
     if (!structure.focusTarget) {
@@ -348,6 +383,8 @@ export function App() {
       const wasOrgansOnly = organsOnlyView;
 
       muscularAutoDimmedRef.current = false;
+      skeletalAutoDimmedRef.current = false;
+      autoEnabledMuscularRef.current = false;
       setActiveSection(sectionId);
       setLayers(nextLayers);
       // Mantém sistemas já carregados montados para permitir crossfade suave de opacidade
@@ -402,12 +439,12 @@ export function App() {
     );
     setActiveSection(SYSTEM_SECTION[structure.system]);
     setSelectedId(structure.id);
-    setStudyDockOpen(true);
-    setStudyDockTab('structure');
+    markSelectionSource('user');
+    openStructureDock();
     setActiveLandmarkId(null);
     setIsolatedId((prev) => (prev ? structure.id : null));
     focusCamera(structure);
-  }, [focusCamera]);
+  }, [focusCamera, markSelectionSource, openStructureDock]);
 
   const handleQuizCorrect = useCallback(() => {
     if (!quizTarget || quizAnswered) return;
@@ -454,13 +491,22 @@ export function App() {
 
       setSelectedId(id);
       if (id) {
-        setStudyDockOpen(true);
-        setStudyDockTab('structure');
+        markSelectionSource('user');
+        openStructureDock();
       }
       setActiveLandmarkId(null);
       setIsolatedId((prev) => (prev && id ? id : null));
     },
-    [handleQuizCorrect, handleQuizWrong, quizAnswered, quizConfig.mode, quizStatus, quizTarget],
+    [
+      handleQuizCorrect,
+      handleQuizWrong,
+      markSelectionSource,
+      openStructureDock,
+      quizAnswered,
+      quizConfig.mode,
+      quizStatus,
+      quizTarget,
+    ],
   );
 
   const handleQuizChoice = useCallback(
@@ -516,6 +562,223 @@ export function App() {
       layerExplodeOffsets,
       selectedStructure,
     ],
+  );
+
+  // IA → 3D: foca acidente anatômico (seleciona a estrutura dona se necessário) sem apagar a conversa
+  const handleTutorFocusLandmark = useCallback(
+    (landmark, ownerStructure = null) => {
+      if (!landmark?.id) return;
+      const targetOwner = ownerStructure
+        ? (catalogById[ownerStructure.id] ?? ownerStructure)
+        : selectedStructure;
+
+      if (targetOwner && targetOwner.id !== selectedId) {
+        const systemId = targetOwner.system;
+        setActivatedSystems((prev) => (prev[systemId] ? prev : { ...prev, [systemId]: true }));
+        setLayers((prev) => {
+          const nextLayers = {
+            ...prev,
+            [systemId]: { ...prev[systemId], visible: true },
+          };
+          if (systemId === 'skeletal') {
+            if (skeletalAutoDimmedRef.current) {
+              nextLayers.skeletal = { ...nextLayers.skeletal, opacity: 1 };
+              skeletalAutoDimmedRef.current = false;
+            }
+            if (nextLayers.muscular?.visible) {
+              if (autoEnabledMuscularRef.current) {
+                nextLayers.muscular = { ...nextLayers.muscular, visible: false, opacity: 1 };
+                autoEnabledMuscularRef.current = false;
+                muscularAutoDimmedRef.current = false;
+              } else if (nextLayers.muscular.opacity > 0.25) {
+                nextLayers.muscular = { ...nextLayers.muscular, opacity: 0.15 };
+                muscularAutoDimmedRef.current = true;
+              }
+            }
+          }
+          const visibleNow = QUIZ_SYSTEMS.filter((s) => nextLayers[s]?.visible);
+          setActiveSection(visibleNow.length === 1 ? SYSTEM_SECTION[visibleNow[0]] : null);
+          return nextLayers;
+        });
+        setHiddenIds((prev) =>
+          prev.includes(targetOwner.id) ? prev.filter((id) => id !== targetOwner.id) : prev,
+        );
+        setIsolatedId((prev) => (prev && prev !== targetOwner.id ? null : prev));
+        setSelectedId(targetOwner.id);
+        markSelectionSource('tutor');
+      } else if (targetOwner?.system === 'skeletal') {
+        // Mesmo no osso já selecionado, garante que Músculos não bloqueie o acidente ósseo
+        setLayers((prev) => {
+          if (!prev.muscular?.visible) return prev;
+          if (autoEnabledMuscularRef.current) {
+            const nextLayers = {
+              ...prev,
+              muscular: { ...prev.muscular, visible: false, opacity: 1 },
+            };
+            autoEnabledMuscularRef.current = false;
+            muscularAutoDimmedRef.current = false;
+            const visibleNow = QUIZ_SYSTEMS.filter((s) => nextLayers[s]?.visible);
+            setActiveSection(visibleNow.length === 1 ? SYSTEM_SECTION[visibleNow[0]] : null);
+            return nextLayers;
+          }
+          if (prev.muscular.opacity > 0.25) {
+            muscularAutoDimmedRef.current = true;
+            return {
+              ...prev,
+              muscular: { ...prev.muscular, opacity: 0.15 },
+            };
+          }
+          return prev;
+        });
+      }
+
+      setShowLandmarks(true);
+      setActiveLandmarkId(landmark.id);
+      let offset = [0, 0, 0];
+      if (targetOwner) {
+        if (explodeMode === 'layers') {
+          offset = [layerExplodeOffsets?.[targetOwner.system] ?? 0, 0, 0];
+        } else if (
+          explodeSystem === targetOwner.system &&
+          explodeMode === 'selected' &&
+          explodeTargetId === targetOwner.id
+        ) {
+          offset = targetOwner.explodeSelectedOffset ?? targetOwner.explodeOffset ?? [0, 0, 0];
+        } else if (explodeSystem === targetOwner.system && explodeMode === 'all') {
+          const [ox, oy, oz] = targetOwner.explodeOffset ?? [0, 0, 0];
+          offset = [ox * explodeIntensity, oy * explodeIntensity, oz * explodeIntensity];
+        }
+      }
+      const cam = getLandmarkCamera(landmark, offset);
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    },
+    [
+      catalogById,
+      explodeIntensity,
+      explodeMode,
+      explodeSystem,
+      explodeTargetId,
+      layerExplodeOffsets,
+      markSelectionSource,
+      selectedId,
+      selectedStructure,
+    ],
+  );
+
+  // IA → 3D: combina camada se oculta, restaura de hiddenIds, seleciona e foca no 3D
+  const handleTutorFocusStructure = useCallback(
+    (structure) => {
+      if (!structure?.id) return;
+      const systemId = structure.system;
+      if (anyGlbLoaded && !availableGlbs[systemId]) {
+        const fileName = SYSTEM_GLB_PATHS[systemId]?.split('/').pop() ?? `${systemId}.glb`;
+        setNoticeText(translations.pt.missingSectionHint(fileName));
+        return;
+      }
+
+      setActivatedSystems((prev) => (prev[systemId] ? prev : { ...prev, [systemId]: true }));
+
+      if (
+        (systemId === 'muscular' || systemId === 'organs' || systemId === 'nervous') &&
+        isFasciaOrBursa(structure.id)
+      ) {
+        setShowFascia(true);
+      }
+
+      setLayers((prev) => {
+        const nextLayers = { ...prev };
+        let changed = false;
+
+        if (!prev[systemId]?.visible) {
+          if (systemId === 'muscular') {
+            autoEnabledMuscularRef.current = true;
+          }
+          nextLayers[systemId] = { ...prev[systemId], visible: true };
+          changed = true;
+        }
+
+        if (systemId === 'muscular') {
+          // Destaca o músculo alvo em 100% (highlight) e deixa demais músculos em 18% (raio-x)
+          if (nextLayers.muscular.opacity > 0.22) {
+            nextLayers.muscular = { ...nextLayers.muscular, visible: true, opacity: 0.18 };
+            muscularAutoDimmedRef.current = true;
+            changed = true;
+          }
+        } else if (systemId === 'skeletal') {
+          if (skeletalAutoDimmedRef.current && nextLayers.skeletal.opacity < 0.99) {
+            nextLayers.skeletal = { ...nextLayers.skeletal, opacity: 1 };
+            skeletalAutoDimmedRef.current = false;
+            changed = true;
+          }
+          // Ao focar um osso, evita que Músculos cubram o osso ou entrem na frente da câmera
+          if (nextLayers.muscular?.visible) {
+            if (autoEnabledMuscularRef.current) {
+              nextLayers.muscular = { ...nextLayers.muscular, visible: false, opacity: 1 };
+              autoEnabledMuscularRef.current = false;
+              muscularAutoDimmedRef.current = false;
+              changed = true;
+            } else if (nextLayers.muscular.opacity > 0.25) {
+              nextLayers.muscular = { ...nextLayers.muscular, opacity: 0.15 };
+              muscularAutoDimmedRef.current = true;
+              changed = true;
+            }
+          }
+        } else if (INTERNAL_SYSTEMS.has(systemId)) {
+          // Raio-x automático em Ossos e Músculos ao focar vasos, nervos ou órgãos internos
+          if (nextLayers.skeletal?.visible && nextLayers.skeletal.opacity > 0.25) {
+            nextLayers.skeletal = { ...nextLayers.skeletal, opacity: 0.2 };
+            skeletalAutoDimmedRef.current = true;
+            changed = true;
+          }
+          if (nextLayers.muscular?.visible && nextLayers.muscular.opacity > 0.25) {
+            nextLayers.muscular = { ...nextLayers.muscular, opacity: 0.15 };
+            muscularAutoDimmedRef.current = true;
+            changed = true;
+          }
+        }
+
+        if (!changed) return prev;
+        const visibleNow = QUIZ_SYSTEMS.filter((s) => nextLayers[s]?.visible);
+        setActiveSection(visibleNow.length === 1 ? SYSTEM_SECTION[visibleNow[0]] : null);
+        return nextLayers;
+      });
+
+      setHiddenIds((prev) => (prev.includes(structure.id) ? prev.filter((id) => id !== structure.id) : prev));
+      setIsolatedId((prev) => (prev && prev !== structure.id ? null : prev));
+      setActiveLandmarkId(null);
+      setSelectedId(structure.id);
+      markSelectionSource('tutor');
+      setNoticeText(null);
+
+      const resolved = catalogById[structure.id] ?? structure;
+      focusCamera(resolved);
+    },
+    [anyGlbLoaded, availableGlbs, catalogById, focusCamera, markSelectionSource],
+  );
+
+  // IA → 3D: foca pin do Laboratório (respeitando bloqueio do Modo Prova)
+  const handleTutorFocusLabPin = useCallback(
+    (pin) => {
+      if (!pin?.id || !activeLabSpecimen) return;
+      if (labExamMode && !revealedLabPinIds.has(pin.id)) return;
+      setSelectedId(pin.id);
+      markSelectionSource('tutor');
+      setActiveLandmarkId(null);
+
+      const pos =
+        pin.position ?? (Array.isArray(pin.pin2d) ? [pin.pin2d[0], pin.pin2d[1], 0.08] : null);
+      if (Array.isArray(pos)) {
+        const [px, py, pz] = pos;
+        cameraSeq.current += 1;
+        setCameraCommand({
+          id: cameraSeq.current,
+          target: [px, py, pz],
+          position: [px, py + 0.03, pz + 1.05],
+        });
+      }
+    },
+    [activeLabSpecimen, labExamMode, markSelectionSource, revealedLabPinIds],
   );
 
   const handleCameraPreset = useCallback(
@@ -671,28 +934,38 @@ export function App() {
     setLayersPanelOpen(false);
   }, [allCatalog, layers, showFascia]);
 
-  const handleOpenStudyDock = useCallback(
-    (tab = 'structure') => {
-      if (studyDockOpen) {
-        setStudyDockOpen(false);
-        return;
+  const handleOpenStudyDock = useCallback(() => {
+    setStudyDockOpen((wasOpen) => {
+      const next = !wasOpen;
+      if (next && window.innerWidth < 1536) {
+        setTutorOpen(false);
       }
-      setStudyDockOpen(true);
-      setStudyDockTab(tab);
-    },
-    [studyDockOpen],
-  );
+      return next;
+    });
+  }, []);
 
-  const handleStudyDockTabChange = useCallback(
-    (tab) => {
-      setStudyDockOpen(true);
-      setStudyDockTab(tab);
-    },
-    [],
-  );
+  const handleToggleTutor = useCallback(() => {
+    setTutorOpen((wasOpen) => {
+      const next = !wasOpen;
+      if (next) {
+        setCutPanelOpen(false);
+        if (quizStatus === 'config' || quizStatus === 'finished') {
+          setQuizStatus('idle');
+        } else if (quizStatus === 'active') {
+          setQuizMinimized(true);
+        }
+        if (window.innerWidth < 1536) {
+          setStudyDockOpen(false);
+        }
+      }
+      return next;
+    });
+  }, [quizStatus]);
 
   const handleToggleQuiz = useCallback(() => {
     if (quizStatus === 'idle') {
+      setTutorOpen(false);
+      setCutPanelOpen(false);
       handleOpenQuizConfig();
       return;
     }
@@ -707,7 +980,14 @@ export function App() {
       setIsolatedId(null);
       return;
     }
-    setQuizMinimized((prev) => !prev);
+    setQuizMinimized((prev) => {
+      const nextMinimized = !prev;
+      if (!nextMinimized) {
+        setTutorOpen(false);
+        setCutPanelOpen(false);
+      }
+      return nextMinimized;
+    });
   }, [handleOpenQuizConfig, quizStatus]);
 
   const handleCloseQuiz = useCallback(() => {
@@ -937,6 +1217,12 @@ export function App() {
       const nextOpen = !wasOpen;
       if (nextOpen) {
         setLayersPanelOpen(false);
+        setTutorOpen(false);
+        if (quizStatus === 'config' || quizStatus === 'finished') {
+          setQuizStatus('idle');
+        } else if (quizStatus === 'active') {
+          setQuizMinimized(true);
+        }
         setCutState((prev) =>
           prev.enabled
             ? prev
@@ -950,7 +1236,7 @@ export function App() {
       }
       return nextOpen;
     });
-  }, [activeLabSpecimenId, selectedStructure]);
+  }, [activeLabSpecimenId, quizStatus, selectedStructure]);
 
   const handleChangeCutAxis = useCallback(
     (axis) => {
@@ -1035,13 +1321,16 @@ export function App() {
     setCameraCommand({ id: cameraSeq.current, ...preset.camera });
   }, []);
 
-  const handleSelectInternalStructure = useCallback((id) => {
-    setSelectedId(id);
-    setActiveLandmarkId(null);
-    setIsolatedId(null);
-    setStudyDockOpen(true);
-    setStudyDockTab('structure');
-  }, []);
+  const handleSelectInternalStructure = useCallback(
+    (id) => {
+      setSelectedId(id);
+      markSelectionSource('user');
+      setActiveLandmarkId(null);
+      setIsolatedId(null);
+      openStructureDock();
+    },
+    [markSelectionSource, openStructureDock],
+  );
 
   const handleToggleLayersPanel = useCallback(() => {
     setLayersPanelOpen((prev) => {
@@ -1135,6 +1424,9 @@ export function App() {
   const handleChangeLayerOpacity = useCallback((systemId, opacity) => {
     if (systemId === 'muscular') {
       muscularAutoDimmedRef.current = false;
+      autoEnabledMuscularRef.current = false;
+    } else if (systemId === 'skeletal') {
+      skeletalAutoDimmedRef.current = false;
     }
     setLayers((prev) => ({
       ...prev,
@@ -1147,6 +1439,8 @@ export function App() {
     const wasOrgansOnly = organsOnlyView;
 
     muscularAutoDimmedRef.current = false;
+    skeletalAutoDimmedRef.current = false;
+    autoEnabledMuscularRef.current = false;
     setLayers(SECTION_PRESETS.bones);
     setActiveSection('bones');
     setActivatedSystems((prev) => (prev.skeletal ? prev : { ...prev, skeletal: true }));
@@ -1168,6 +1462,7 @@ export function App() {
       if (nextMode === 'lab') {
         setAppMode('lab');
         setStudyDockOpen(false);
+        setTutorOpen(false);
         setCutPanelOpen(false);
         setLayersPanelOpen(false);
         if (quizStatus !== 'idle') {
@@ -1218,6 +1513,7 @@ export function App() {
     setLabExamMode(false);
     setRevealedLabPinIds(new Set());
     setStudyDockOpen(false);
+    setTutorOpen(false);
   }, []);
 
   const handleSelectLabPin = useCallback(
@@ -1228,8 +1524,8 @@ export function App() {
 
       const isHiddenInExam = labExamMode && !revealedLabPinIds.has(pin.id);
       if (!isHiddenInExam) {
-        setStudyDockOpen(true);
-        setStudyDockTab('structure');
+        markSelectionSource('user');
+        openStructureDock();
       }
 
       const pos =
@@ -1244,7 +1540,7 @@ export function App() {
         });
       }
     },
-    [activeLabSpecimen, labExamMode, revealedLabPinIds],
+    [activeLabSpecimen, labExamMode, markSelectionSource, openStructureDock, revealedLabPinIds],
   );
 
   const handleToggleLabExamMode = useCallback(() => {
@@ -1258,16 +1554,19 @@ export function App() {
     });
   }, []);
 
-  const handleRevealLabPin = useCallback((pinId) => {
-    setRevealedLabPinIds((prev) => {
-      const next = new Set(prev);
-      next.add(pinId);
-      return next;
-    });
-    setSelectedId(pinId);
-    setStudyDockOpen(true);
-    setStudyDockTab('structure');
-  }, []);
+  const handleRevealLabPin = useCallback(
+    (pinId) => {
+      setRevealedLabPinIds((prev) => {
+        const next = new Set(prev);
+        next.add(pinId);
+        return next;
+      });
+      setSelectedId(pinId);
+      markSelectionSource('user');
+      openStructureDock();
+    },
+    [markSelectionSource, openStructureDock],
+  );
 
   const handleRevealAllLabPins = useCallback(() => {
     if (!activeLabSpecimen) return;
@@ -1280,8 +1579,10 @@ export function App() {
   }, []);
 
   const handleOpenLabTutor = useCallback(() => {
-    setStudyDockOpen(true);
-    setStudyDockTab('tutor');
+    setTutorOpen(true);
+    if (window.innerWidth < 1536) {
+      setStudyDockOpen(false);
+    }
   }, []);
 
   const handleResetLabCamera = useCallback(() => {
@@ -1345,7 +1646,7 @@ export function App() {
         landmarks={activeLandmarks}
         activeLandmarkId={activeLandmarkId}
         selectedId={selectedId}
-        structurePanelOpen={studyDockOpen && studyDockTab === 'structure'}
+        structurePanelOpen={studyDockOpen}
         isolatedId={isolatedId}
         language={language}
         showLatinSubtitle={showLatinSubtitle}
@@ -1428,18 +1729,43 @@ export function App() {
 
       {!cleanCaptureMode && !isLabCatalogView && (
         <StudyActions
+          language={language}
           studyDockOpen={studyDockOpen}
+          tutorOpen={tutorOpen}
           quizActive={quizStatus !== 'idle'}
           showQuiz={appMode === 'whole_body'}
           onOpenStudyDock={handleOpenStudyDock}
+          onToggleTutor={handleToggleTutor}
           onToggleQuiz={handleToggleQuiz}
+        />
+      )}
+
+      {!isLabCatalogView && !cleanCaptureMode && (
+        <AiTutorPanel
+          key={activeLabSpecimen ? `lab:${activeLabSpecimen.id}` : 'atlas'}
+          language={language}
+          structure={tutorStructure}
+          selectionSource={selectionMeta.source}
+          selectionSeq={selectionMeta.seq}
+          contextExtras={tutorContextExtras}
+          catalog={allCatalog}
+          labSpecimen={activeLabSpecimen}
+          labExamMode={labExamMode}
+          revealedLabPinIds={revealedLabPinIds}
+          onFocusLandmark={handleTutorFocusLandmark}
+          onFocusStructure={handleTutorFocusStructure}
+          onFocusLabPin={handleTutorFocusLabPin}
+          blocked={tutorBlocked}
+          blockedReason={tutorBlockedReason}
+          open={tutorOpen}
+          onClose={() => setTutorOpen(false)}
         />
       )}
 
       {!isLabCatalogView && !cleanCaptureMode && (
         <StudyDock
           open={studyDockOpen}
-          activeTab={studyDockTab}
+          language={language}
           selectedTitle={selectedStructure?.names?.[language] ?? ''}
           cameraBar={
             appMode === 'whole_body' ? (
@@ -1459,7 +1785,6 @@ export function App() {
               />
             ) : null
           }
-          onTabChange={handleStudyDockTabChange}
           onClose={() => setStudyDockOpen(false)}
           structureContent={
             selectedStructure ? (
@@ -1501,16 +1826,6 @@ export function App() {
                   : translations.pt.studySelectStructureHint}
               </div>
             )
-          }
-          tutorContent={
-            <AiTutorPanel
-              key={tutorStructure?.id ?? 'no-selection'}
-              language={language}
-              structure={tutorStructure}
-              open
-              embedded
-              onClose={() => setStudyDockOpen(false)}
-            />
           }
         />
       )}

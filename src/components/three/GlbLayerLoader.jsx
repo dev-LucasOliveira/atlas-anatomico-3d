@@ -7,6 +7,7 @@ import {
   getPooledAnatomyMaterial,
   setMaterialClipActive,
 } from '../../utils/anatomyMaterials';
+import { isPosteriorStructure } from '../../utils/camera';
 import { isPointClipped } from '../../utils/cutPlane';
 import { computeSystemExplodeOffsets } from '../../utils/explode';
 import { isFasciaOrBursa, resolveDynamicAnatomyEntry } from '../../utils/zAnatomyCatalog';
@@ -58,13 +59,15 @@ function resolvePartId(object, sceneRoot) {
 
 function applyMaterialOpacity(mat, opacity) {
   const finalOpacity = Math.min(1, Math.max(0, opacity));
-  const nextTransparent = finalOpacity < 0.995;
-  if (mat.transparent !== nextTransparent) {
-    mat.transparent = nextTransparent;
+  const nextTransparent = finalOpacity < 0.99;
+  const nextDepthWrite = !nextTransparent;
+  const changed = mat.transparent !== nextTransparent || mat.depthWrite !== nextDepthWrite;
+  mat.transparent = nextTransparent;
+  mat.opacity = nextTransparent ? finalOpacity : 1;
+  mat.depthWrite = nextDepthWrite;
+  if (changed) {
     mat.needsUpdate = true;
   }
-  mat.opacity = nextTransparent ? finalOpacity : 1;
-  mat.depthWrite = !nextTransparent;
 }
 
 function applyMaterialClip(mat, planes, hasClipPlane) {
@@ -172,12 +175,18 @@ function GlbScene({
         box.getCenter(center);
         box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z, 0.02);
-        const dist = THREE.MathUtils.clamp(maxDim * 2.4, 0.09, 0.85);
+        const dist = THREE.MathUtils.clamp(maxDim * 3.1, 0.26, 1.05);
 
         const entry = resolveDynamicAnatomyEntry(partId, system);
         if (entry) {
+          const posterior = isPosteriorStructure(entry, center.z);
+          const sideSign = center.x < -0.015 ? -1 : 1;
           entry.focusTarget = [center.x, center.y, center.z];
-          entry.cameraOffset = [dist * 0.42, dist * 0.16, dist];
+          entry.cameraOffset = [
+            sideSign * dist * 0.36,
+            dist * 0.16,
+            posterior ? -dist : dist,
+          ];
           entry.bounds = {
             min: [box.min.x, box.min.y, box.min.z],
             max: [box.max.x, box.max.y, box.max.z],
@@ -340,14 +349,16 @@ function GlbScene({
       }
 
       const eased = easeOutCubic(fade.progress);
+      const effectiveFadeOpacity = eased * currentLayerOpacityRef.current;
       syncMaterialsOpacity(eased);
       shouldSyncOpacity = false;
 
       if (group) {
-        const s = THREE.MathUtils.lerp(SCALE_FROM, 1, eased);
+        // Escala sutil apenas no fade-in; no fade-out mantém 1 para evitar penetração/Z-fighting sobre ossos
+        const s = fade.target > 0 ? THREE.MathUtils.lerp(SCALE_FROM, 1, eased) : 1;
         group.scale.setScalar(s);
         group.position.y = SCALE_PIVOT_Y * (1 - s);
-        group.visible = fade.progress > 0.001 || fade.target > 0;
+        group.visible = effectiveFadeOpacity > 0.02 || (fade.target > 0 && fade.progress > 0.001);
       }
 
       if (Math.abs(fade.progress - fade.target) <= 1e-4) {
@@ -356,9 +367,8 @@ function GlbScene({
         const finalEased = easeOutCubic(fade.progress);
         syncMaterialsOpacity(finalEased);
         if (group) {
-          const finalS = THREE.MathUtils.lerp(SCALE_FROM, 1, finalEased);
-          group.scale.setScalar(finalS);
-          group.position.y = SCALE_PIVOT_Y * (1 - finalS);
+          group.scale.setScalar(1);
+          group.position.y = 0;
           group.visible = fade.target > 0;
         }
       } else {
@@ -513,7 +523,8 @@ function GlbScene({
     if (highlightId) {
       const selectedMeshes = meshesByPartId.get(highlightId);
       if (selectedMeshes) {
-        const easedFade = easeOutCubic(fadeRef.current.progress);
+        const highlightOpacity =
+          fadeRef.current.target > 0 ? 1 : easeOutCubic(fadeRef.current.progress);
         for (const mesh of selectedMeshes) {
           const base = mesh.userData.pooledMaterial;
           if (!base) continue;
@@ -521,9 +532,9 @@ function GlbScene({
             ? base.map((m) => createHighlightedAnatomyClone(m, highlightTone))
             : createHighlightedAnatomyClone(base, highlightTone);
           if (Array.isArray(cloned)) {
-            cloned.forEach((m) => applyMaterialOpacity(m, easedFade));
+            cloned.forEach((m) => applyMaterialOpacity(m, highlightOpacity));
           } else {
-            applyMaterialOpacity(cloned, easedFade);
+            applyMaterialOpacity(cloned, highlightOpacity);
           }
           mesh.material = cloned;
           prevSelectedMeshesRef.current.push(mesh);
