@@ -47,6 +47,10 @@ function resolvePartId(object, sceneRoot) {
 
 function getOrganColorByName(partName) {
   const n = (partName ?? '').toLowerCase();
+  if (/spleen/.test(n)) return '#6e2c4b';
+  if (/thymus/.test(n)) return '#d9a48f';
+  if (/tonsil/.test(n)) return '#c96573';
+  if (/\bnodes?\b/.test(n)) return '#8da85e';
   if (/liver/.test(n)) return '#7d2c23';
   if (/gallbladder|bile/.test(n)) return '#3f6212';
   if (/stomach/.test(n)) return '#c97865';
@@ -56,6 +60,7 @@ function getOrganColorByName(partName) {
   if (/trachea|bronch|epiglottis/.test(n)) return '#d6cbbd';
   if (/colon|jejunum|duodenum|appendix|taenia/.test(n)) return '#cf7b6f';
   if (/bladder|ureter|urethra/.test(n)) return '#c9886b';
+  if (/testis|epididymis|prostate|seminal|penis|deferens|ejaculatory/.test(n)) return '#c7837a';
   if (/thyroid|parathyroid|suprarenal|parotid|submandibular|sublingual|hypophysis|pineal/.test(n)) {
     return '#c96b63';
   }
@@ -91,7 +96,7 @@ function resolveMaterialSpec(srcMat, system, partName, isMirrored) {
       color.set('#9e2a2f');
     }
   } else if (system === 'organs') {
-    if (/^organ/i.test(matName) || /^bronchi/i.test(matName)) {
+    if (/^organ/i.test(matName) || /^bronchi/i.test(matName) || /^lymph/i.test(matName)) {
       color.set(getOrganColorByName(partName));
     }
   } else if (system === 'nervous') {

@@ -1,4 +1,5 @@
 import { MUSCLE_NAMES_PT } from '../data/muscleNamesPt.js';
+import { ORGAN_ENTRIES } from '../data/organNamesPt.js';
 
 const ORDINALS_PT = {
   First: 'Primeiro(a)',
@@ -355,6 +356,66 @@ const GROUP_DESCRIPTIONS = {
     functionText: {
       pt: 'Atua na homeostase e manutenção das funções vitais do organismo.',
       en: 'Maintains systemic homeostasis and vital physiological functions.',
+    },
+  },
+  organ_digestive: {
+    summary: {
+      pt: 'Estrutura do sistema digestório (trato gastrointestinal, glândulas anexas ou peritônio).',
+      en: 'Digestive system structure (gastrointestinal tract, accessory glands, or peritoneal fold).',
+    },
+    functionText: {
+      pt: 'Participa da mastigação, deglutição, digestão química/mecânica, absorção de nutrientes e metabolismo.',
+      en: 'Participates in mastication, swallowing, chemical and mechanical digestion, nutrient absorption, and metabolism.',
+    },
+  },
+  organ_respiratory: {
+    summary: {
+      pt: 'Estrutura do sistema respiratório (vias aéreas condutoras, lobos pulmonares ou pleura).',
+      en: 'Respiratory system structure (conducting airways, pulmonary lobes, or pleura).',
+    },
+    functionText: {
+      pt: 'Conduz o ar atmosférico e promove as trocas gasosas (oxigenação sanguínea e eliminação de CO₂).',
+      en: 'Conducts inhaled air and supports pulmonary gas exchange (blood oxygenation and CO₂ elimination).',
+    },
+  },
+  organ_urinary: {
+    summary: {
+      pt: 'Estrutura do sistema urinário responsável pela filtração renal, condução ou armazenamento da urina.',
+      en: 'Urinary system structure involved in renal filtration, urine transport, or storage.',
+    },
+    functionText: {
+      pt: 'Filtra metabólitos do sangue e regula o equilíbrio hidroeletrolítico e ácido-base do organismo.',
+      en: 'Filters metabolic waste from blood and regulates fluid, electrolyte, and acid-base balance.',
+    },
+  },
+  organ_endocrine: {
+    summary: {
+      pt: 'Glândula endócrina produtora e secretora de hormônios diretamente na corrente sanguínea.',
+      en: 'Endocrine gland synthesizing and secreting hormones directly into the bloodstream.',
+    },
+    functionText: {
+      pt: 'Regula o metabolismo, crescimento, resposta ao estresse, equilíbrio hormonal e homeostase sistêmica.',
+      en: 'Regulates metabolism, growth, stress response, hormonal signaling, and systemic homeostasis.',
+    },
+  },
+  organ_reproductive: {
+    summary: {
+      pt: 'Estrutura do sistema genital/reprodutor envolvida na gametogênese, condução ou secreção.',
+      en: 'Reproductive system structure involved in gametogenesis, gamete transport, or glandular secretion.',
+    },
+    functionText: {
+      pt: 'Atua na produção de gametas, secreção de hormônios sexuais e funções reprodutivas.',
+      en: 'Supports gamete production, sex hormone secretion, and reproductive physiology.',
+    },
+  },
+  organ_lymphoid: {
+    summary: {
+      pt: 'Órgão ou linfonodo do sistema linfoide responsável pela vigilância e resposta imunológica.',
+      en: 'Lymphoid organ or lymph node supporting immune surveillance and lymphatic filtration.',
+    },
+    functionText: {
+      pt: 'Filtra a linfa ou o sangue, matura linfócitos e coordena a defesa imune contra patógenos.',
+      en: 'Filters lymph or blood, matures lymphocytes, and coordinates immune defense against pathogens.',
     },
   },
   brain: {
@@ -965,79 +1026,29 @@ function translateNonSkeletalStructure(baseName, system) {
     return { pt, en: cleanNeuro, la, region: regionNeuro, group: groupNeuro };
   }
 
-  // Sistema visceral / órgãos
-  const organExact = {
-    Liver: { pt: 'Fígado', la: 'Hepar' },
-    Stomach: { pt: 'Estômago', la: 'Gaster' },
-    Gallbladder: { pt: 'Vesícula Biliar', la: 'Vesica biliaris' },
-    'Bile duct': { pt: 'Ducto Biliar (Colédoco)', la: 'Ductus choledochus' },
-    Pancreas: { pt: 'Pâncreas', la: 'Pancreas' },
-    'Pancreatic duct': { pt: 'Ducto Pancreático', la: 'Ductus pancreaticus' },
-    'Accessory pancreatic duct': { pt: 'Ducto Pancreático Acessório', la: 'Ductus pancreaticus accessorius' },
-    Duodenum: { pt: 'Duodeno', la: 'Duodenum' },
-    Jejunum: { pt: 'Jejuno', la: 'Jejunum' },
-    'Ascending colon': { pt: 'Cólon Ascendente', la: 'Colon ascendens' },
-    'Transverse colon': { pt: 'Cólon Transverso', la: 'Colon transversum' },
-    'Descending colon': { pt: 'Cólon Descendente', la: 'Colon descendens' },
-    'Sigmoid colon': { pt: 'Cólon Sigmoide', la: 'Colon sigmoideum' },
-    'Vermiform appendix': { pt: 'Apêndice Vermiforme', la: 'Appendix vermiformis' },
-    'Greater omentum': { pt: 'Omento Maior', la: 'Omentum majus' },
-    'Lesser omentum': { pt: 'Omento Menor', la: 'Omentum minus' },
-    Mesocolon: { pt: 'Mesocolo', la: 'Mesocolon' },
-    'Meso-appendix': { pt: 'Mesoapêndice', la: 'Mesoappendix' },
-    Trachea: { pt: 'Traqueia', la: 'Trachea' },
-    Epiglottis: { pt: 'Epiglote', la: 'Epiglottis' },
-    Pleura: { pt: 'Pleura', la: 'Pleura' },
-    'Superior lobe of right lung': { pt: 'Lobo Superior do Pulmão Direito', la: 'Lobus superior pulmonis dextri' },
-    'Middle lobe of right lung': { pt: 'Lobo Médio do Pulmão Direito', la: 'Lobus medius pulmonis dextri' },
-    'Inferior lobe of right lung': { pt: 'Lobo Inferior do Pulmão Direito', la: 'Lobus inferior pulmonis dextri' },
-    'Superior lobe of left lung': { pt: 'Lobo Superior do Pulmão Esquerdo', la: 'Lobus superior pulmonis sinistri' },
-    'Inferior lobe of left lung': { pt: 'Lobo Inferior do Pulmão Esquerdo', la: 'Lobus inferior pulmonis sinistri' },
-    'Right main bronchus': { pt: 'Brônquio Principal Direito', la: 'Bronchus principalis dexter' },
-    'Left main bronchus': { pt: 'Brônquio Principal Esquerdo', la: 'Bronchus principalis sinister' },
-    Kidney: { pt: 'Rim', la: 'Ren' },
-    'Renal pelvis': { pt: 'Pelve Renal', la: 'Pelvis renalis' },
-    Ureter: { pt: 'Ureter', la: 'Ureter' },
-    'Urinary bladder': { pt: 'Bexiga Urinária', la: 'Vesica urinaria' },
-    Urethra: { pt: 'Uretra', la: 'Urethra' },
-    'Thyroid gland': { pt: 'Glândula Tireoide', la: 'Glandula thyroidea' },
-    'Suprarenal gland': { pt: 'Glândula Suprarrenal (Adrenal)', la: 'Glandula suprarenalis' },
-    'Parotid gland': { pt: 'Glândula Parótida', la: 'Glandula parotidea' },
-    'Submandibular gland': { pt: 'Glândula Submandibular', la: 'Glandula submandibularis' },
-    'Sublingual gland': { pt: 'Glândula Sublingual', la: 'Glandula sublingualis' },
-    'Pineal gland': { pt: 'Glândula Pineal', la: 'Glandula pinealis' },
-    Adenohypophysis: { pt: 'Adeno-hipófise', la: 'Adenohypophysis' },
-    Neurohypophysis: { pt: 'Neuro-hipófise', la: 'Neurohypophysis' },
-    Tongue: { pt: 'Língua', la: 'Lingua' },
-    'Soft palate': { pt: 'Palato Mole', la: 'Palatum molle' },
-    'Uvula of palate': { pt: 'Úvula Palatina', la: 'Uvula palatina' },
-    Gingiva: { pt: 'Gengiva', la: 'Gingiva' },
-    Nasopharynx: { pt: 'Nasofaringe', la: 'Pars nasalis pharyngis' },
-    Oropharynx: { pt: 'Orofaringe', la: 'Pars oralis pharyngis' },
-    Laryngopharynx: { pt: 'Laringofaringe', la: 'Pars laryngea pharyngis' },
-    Prostate: { pt: 'Próstata', la: 'Prostata' },
-  };
-
-  if (organExact[cleanBase]) {
-    const o = organExact[cleanBase];
-    return { pt: o.pt, en: cleanBase, la: o.la, region, group: 'organ' };
+  // Sistema visceral / órgãos e sistema linfoide
+  const organEntry = ORGAN_ENTRIES[cleanBase];
+  if (organEntry) {
+    return {
+      pt: organEntry.pt,
+      en: cleanBase,
+      la: organEntry.la,
+      region: organEntry.region,
+      group: organEntry.group,
+    };
   }
 
   const ptOrgan = cleanBase
-    .replace(/segment of liver/gi, 'Segmento Hepático (Fígado)')
+    .replace(/segment of liver/gi, 'Segmento do Fígado')
     .replace(/segmental bronchus of left lung/gi, 'Brônquio Segmentar do Pulmão Esquerdo')
     .replace(/segmental bronchus of right lung/gi, 'Brônquio Segmentar do Pulmão Direito')
     .replace(/lobar bronchus/gi, 'Brônquio Lobar')
     .replace(/parathyroid gland/gi, 'Glândula Paratireoide')
-    .replace(/gland/gi, 'Glândula')
-    .replace(/duct/gi, 'Ducto')
-    .replace(/bronchus/gi, 'Brônquio')
-    .replace(/Anterior/gi, 'Anterior')
-    .replace(/Posterior/gi, 'Posterior')
-    .replace(/Superior/gi, 'Superior')
-    .replace(/Inferior/gi, 'Inferior')
-    .replace(/Lateral/gi, 'Lateral')
-    .replace(/Medial/gi, 'Medial')
+    .replace(/\bgland\b/gi, 'Glândula')
+    .replace(/\bduct\b/gi, 'Ducto')
+    .replace(/\bbronchus\b/gi, 'Brônquio')
+    .replace(/\bnodes\b/gi, 'Linfonodos')
+    .replace(/\bnode\b/gi, 'Linfonodo')
     .replace(/\bof\b/gi, 'de')
     .replace(/\bleft\b/gi, 'Esquerdo')
     .replace(/\bright\b/gi, 'Direito');
@@ -1058,7 +1069,7 @@ function formatPortugueseSide(ptBase, side) {
   if (/^(Artérias|Veias|Células|Bolsas|Bainhas|Porções)(?!\p{L})/iu.test(ptBase)) {
     return side === 'l' ? ' Esquerdas' : ' Direitas';
   }
-  if (/^(Ossos|Músculos|Ramos|Giros|Sulcos|Núcleos|Gânglios)\b/i.test(ptBase)) {
+  if (/^(Ossos|Músculos|Ramos|Giros|Sulcos|Núcleos|Gânglios|Linfonodos)\b/i.test(ptBase)) {
     return side === 'l' ? ' Esquerdos' : ' Direitos';
   }
   const isFeminine =
@@ -1073,8 +1084,11 @@ function formatPortugueseSide(ptBase, side) {
 
 function formatLatinSide(laBase, side) {
   if (!side) return '';
+  if (/^Nodi\b/i.test(laBase)) {
+    return side === 'l' ? ' sinistri' : ' dextri';
+  }
   if (
-    /^(Arteria|Vena|Clavicula|Scapula|Patella|Tibia|Fibula|Ulna|Costa|Maxilla|Cartilago|Phalanx|Glandula|Fascia|Bursa|Concha|Aponeurosis|Oliva|Pyramis|Pons|Basis|Fossa|Insula|Stria|Substantia|Ala|Tonsilla|Radix|Membrana|Cochlea|Tuba|Ampulla|Pars)\b/i.test(
+    /^(Arteria|Vena|Clavicula|Scapula|Patella|Tibia|Fibula|Ulna|Costa|Maxilla|Cartilago|Phalanx|Glandula|Fascia|Bursa|Concha|Aponeurosis|Oliva|Pyramis|Pons|Basis|Fossa|Insula|Stria|Substantia|Ala|Tonsilla|Radix|Membrana|Cochlea|Tuba|Ampulla|Pars|Pelvis)\b/i.test(
       laBase,
     )
   ) {
