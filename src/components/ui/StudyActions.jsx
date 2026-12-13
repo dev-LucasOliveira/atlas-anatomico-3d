@@ -22,8 +22,8 @@ export function StudyActions({
           onClick={onToggleQuiz}
           className={`pointer-events-auto flex min-h-[42px] items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl transition ${
             quizActive
-              ? 'border-amber-300/60 bg-amber-300 text-zinc-950'
-              : 'border-white/12 bg-zinc-900/95 text-zinc-100 hover:border-amber-300/40 hover:text-amber-200'
+              ? 'border-white/25 bg-white/12 text-white'
+              : 'border-white/12 bg-zinc-900/95 text-zinc-100 hover:border-white/25 hover:text-white'
           }`}
         >
           <Target className="h-4 w-4 shrink-0" />
@@ -36,8 +36,8 @@ export function StudyActions({
         onClick={() => onOpenStudyDock('structure')}
         className={`pointer-events-auto flex min-h-[42px] items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-xl transition ${
           studyDockOpen
-            ? 'border-amber-300/60 bg-amber-300 text-zinc-950'
-            : 'border-white/12 bg-zinc-900/95 text-zinc-100 hover:border-amber-300/40 hover:text-amber-200'
+            ? 'border-white/25 bg-white/12 text-white'
+            : 'border-white/12 bg-zinc-900/95 text-zinc-100 hover:border-white/25 hover:text-white'
         }`}
       >
         <BookOpen className="h-4 w-4 shrink-0" />

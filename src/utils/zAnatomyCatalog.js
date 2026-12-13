@@ -69,9 +69,9 @@ const EXACT_BONE_TRANSLATIONS = {
     region: 'lower_limb',
     group: 'foot',
   },
-  Humerus: { pt: 'Úmero', la: 'Humerus', region: 'upper_limb', group: 'upper_limb' },
-  Radius: { pt: 'Rádio', la: 'Radius', region: 'upper_limb', group: 'upper_limb' },
-  Ulna: { pt: 'Ulna', la: 'Ulna', region: 'upper_limb', group: 'upper_limb' },
+  Humerus: { pt: 'Úmero', la: 'Humerus', region: 'upper_limb', group: 'arm' },
+  Radius: { pt: 'Rádio', la: 'Radius', region: 'upper_limb', group: 'forearm' },
+  Ulna: { pt: 'Ulna', la: 'Ulna', region: 'upper_limb', group: 'forearm' },
   Clavicle: { pt: 'Clavícula', la: 'Clavicula', region: 'upper_limb', group: 'shoulder' },
   Scapula: { pt: 'Escápula', la: 'Scapula', region: 'upper_limb', group: 'shoulder' },
   'Capitate bone': { pt: 'Osso Capitato', la: 'Os capitatum', region: 'upper_limb', group: 'hand' },
@@ -237,6 +237,26 @@ const GROUP_DESCRIPTIONS = {
     functionText: {
       pt: 'Conecta o membro superior ao tronco e serve de âncora para os músculos do ombro e dorso.',
       en: 'Connects the upper limb to the trunk and anchors shoulder and back muscles.',
+    },
+  },
+  arm: {
+    summary: {
+      pt: 'Osso longo do braço situado entre o ombro e o cotovelo.',
+      en: 'Long bone of the arm spanning between the shoulder and elbow.',
+    },
+    functionText: {
+      pt: 'Conecta a cintura escapular ao antebraço e atua como alavanca para os movimentos do membro superior.',
+      en: 'Connects the pectoral girdle to the forearm and acts as a lever for upper limb movements.',
+    },
+  },
+  forearm: {
+    summary: {
+      pt: 'Osso longo do antebraço situado entre o cotovelo e o punho.',
+      en: 'Long bone of the forearm spanning between the elbow and wrist.',
+    },
+    functionText: {
+      pt: 'Atua na pronação, supinação e transmissão de forças entre a mão e o cotovelo.',
+      en: 'Supports pronation, supination, and force transmission between the hand and elbow.',
     },
   },
   upper_limb: {

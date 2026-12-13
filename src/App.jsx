@@ -1158,6 +1158,7 @@ export function App() {
       {!cleanCaptureMode && (
         <TopBar
           appMode={appMode}
+          quizActive={quizStatus === 'active'}
           language={language}
           showLatinSubtitle={showLatinSubtitle}
           catalog={allCatalog}
@@ -1215,6 +1216,7 @@ export function App() {
         landmarks={activeLandmarks}
         activeLandmarkId={activeLandmarkId}
         selectedId={selectedId}
+        structurePanelOpen={studyDockOpen && studyDockTab === 'structure'}
         isolatedId={isolatedId}
         language={language}
         showLatinSubtitle={showLatinSubtitle}

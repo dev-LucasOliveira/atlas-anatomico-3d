@@ -77,7 +77,7 @@ export const CUT_PRESETS = [
     axis: 'z',
     position: 0.032,
     inverted: false,
-    systems: ['vessels'],
+    systems: ['vascular'],
     hiddenIds: [],
     range: [-0.05, 0.09],
     camera: {

@@ -389,6 +389,7 @@ export function AnatomyCanvas({
   landmarks,
   activeLandmarkId,
   selectedId,
+  structurePanelOpen = false,
   isolatedId,
   language,
   showLatinSubtitle,
@@ -558,7 +559,7 @@ export function AnatomyCanvas({
               />
             )}
 
-            {activeStructure && (
+            {activeStructure && (!structurePanelOpen || activeLandmark) && (
               <FloatingLabel
                 structure={activeStructure}
                 activeLandmark={activeLandmark}

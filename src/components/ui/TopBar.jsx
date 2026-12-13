@@ -27,6 +27,7 @@ function normalizeSearchText(text) {
 
 export function TopBar({
   appMode = 'whole_body',
+  quizActive = false,
   language,
   showLatinSubtitle,
   catalog,
@@ -123,6 +124,7 @@ export function TopBar({
   };
 
   const isWholeBody = appMode === 'whole_body';
+  const showWholeBodyControls = isWholeBody && !quizActive;
 
   const modeSwitcher = onChangeAppMode ? (
     <div
@@ -163,7 +165,7 @@ export function TopBar({
     <div className="hidden md:block" aria-hidden="true" />
   );
 
-  const searchBox = isWholeBody ? (
+  const searchBox = showWholeBodyControls ? (
     <div className="pointer-events-auto relative min-w-0 flex-1 md:w-full">
       <div className="flex h-9 items-center gap-2 rounded-full border border-white/12 bg-zinc-900/95 px-3 shadow-lg transition focus-within:border-white/30 focus-within:bg-zinc-900">
         <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -366,11 +368,11 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Busca no celular/tablet (apenas Corpo Inteiro) */}
-      {isWholeBody && <div className="md:hidden">{searchBox}</div>}
+      {/* Busca no celular/tablet (apenas Corpo Inteiro fora do quiz ativo) */}
+      {showWholeBodyControls && <div className="md:hidden">{searchBox}</div>}
 
-      {/* Linha 2: 5 Seções anatômicas (apenas Corpo Inteiro) */}
-      {isWholeBody && (
+      {/* Linha 2: 5 Seções anatômicas (apenas Corpo Inteiro fora do quiz ativo) */}
+      {showWholeBodyControls && (
         <div className="flex justify-center">
           <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-0.5 shadow-lg">
             {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {

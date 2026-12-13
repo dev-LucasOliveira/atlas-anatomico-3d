@@ -60,21 +60,16 @@ export function StructureDetailsPanel({
       }
     >
         {/* Cabeçalho */}
-        <div className="flex items-start justify-between gap-2 border-b border-white/8 px-3.5 py-3">
+        <div className="flex items-start justify-between gap-2 border-b border-white/8 px-3.5 py-2.5">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-medium text-zinc-200">
-                {t.systems[structure.system]}
-              </span>
-              <span className="rounded-md bg-white/5 px-2 py-0.5 text-[10px] text-zinc-400">
-                {t.regions[structure.region]}
-              </span>
-            </div>
-            <h2 className="mt-1.5 text-base font-semibold leading-snug text-white">
+            <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+              {t.systems[structure.system]} · {t.regions[structure.region]}
+            </p>
+            <h2 className="mt-0.5 text-base font-medium leading-snug text-white">
               {primaryName}
             </h2>
             {showLatin && (
-              <p className="mt-0.5 text-xs italic text-zinc-400">{structure.names.la}</p>
+              <p className="mt-0.5 text-xs italic text-neutral-400">{structure.names.la}</p>
             )}
           </div>
 
@@ -118,23 +113,23 @@ export function StructureDetailsPanel({
             <button
               type="button"
               onClick={onBackToReview}
-              className="mb-3 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs font-medium text-amber-100 transition hover:bg-amber-300/15"
+              className="mb-3 flex min-h-[34px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-zinc-100 transition hover:bg-white/12"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t.quizBackToReview}
             </button>
           )}
 
-          {/* Barra compacta de ações em 1 linha (alvos de toque >= 42px) */}
+          {/* Barra compacta de ações em 1 linha */}
           {!structure.isSectionStructure && (
-            <div className={`mb-3.5 grid gap-1.5 ${reviewMode ? 'grid-cols-1' : 'grid-cols-3'}`}>
+            <div className={`mb-3 grid gap-1.5 ${reviewMode ? 'grid-cols-1' : 'grid-cols-3'}`}>
               <button
                 type="button"
                 onClick={onToggleIsolate}
-                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
                   isIsolated
-                    ? 'bg-amber-400 text-zinc-950 hover:bg-amber-300'
-                    : 'border border-white/12 bg-white/[0.06] text-zinc-100 hover:bg-white/12'
+                    ? 'border-white/30 bg-white/12 text-white'
+                    : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
                 <Focus className="h-3.5 w-3.5 shrink-0" />
@@ -145,7 +140,7 @@ export function StructureDetailsPanel({
                 <button
                   type="button"
                   onClick={onHideSelected}
-                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
+                  className="flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
                 >
                   <EyeOff className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{t.hideSelectedLabel}</span>
@@ -156,10 +151,10 @@ export function StructureDetailsPanel({
                 <button
                   type="button"
                   onClick={explodeMode === 'selected' ? onRestoreExploded : onExplodeSelected}
-                  className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                  className={`flex min-h-[34px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
                     explodeMode === 'selected'
-                      ? 'border border-amber-300/40 bg-amber-300/18 text-amber-100 hover:bg-amber-300/25'
-                      : 'border border-amber-300/25 bg-amber-300/8 text-amber-100 hover:border-amber-300/45 hover:bg-amber-300/14'
+                      ? 'border-white/30 bg-white/12 text-white'
+                      : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
                   {explodeMode === 'selected' ? (
@@ -168,7 +163,7 @@ export function StructureDetailsPanel({
                     <Expand className="h-3.5 w-3.5 shrink-0" />
                   )}
                   <span className="truncate">
-                    {explodeMode === 'selected' ? 'Desfazer' : 'Separar'}
+                    {explodeMode === 'selected' ? 'Desfazer' : 'Destacar'}
                   </span>
                 </button>
               )}
@@ -176,11 +171,11 @@ export function StructureDetailsPanel({
           )}
 
           {!reviewMode && explodeMode === 'selected' && (
-            <div className="mb-3.5 grid grid-cols-2 gap-1.5">
+            <div className="mb-3 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={onFocusExploded}
-                className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-amber-300/25 bg-amber-300/8 px-2.5 py-1.5 text-xs text-amber-100 transition hover:border-amber-300/45 hover:bg-amber-300/12"
+                className="flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-200 transition hover:border-white/25 hover:bg-white/10 hover:text-white"
               >
                 <Focus className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{t.focusExplodedLabel}</span>
@@ -188,7 +183,7 @@ export function StructureDetailsPanel({
               <button
                 type="button"
                 onClick={onShowWholeModel}
-                className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
+                className="flex min-h-[32px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
               >
                 <Eye className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{t.showWholeModelLabel}</span>
@@ -197,7 +192,7 @@ export function StructureDetailsPanel({
           )}
 
           {!reviewMode && hiddenStructures.length > 0 && (
-            <div className="mb-3.5 rounded-xl border border-white/8 bg-zinc-950/45 p-2.5">
+            <div className="mb-3 rounded-xl border border-white/8 bg-zinc-950/45 p-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                 {t.hiddenStructuresTitle}
               </p>
@@ -208,7 +203,7 @@ export function StructureDetailsPanel({
                     type="button"
                     onClick={() => onRestoreHidden(hidden.id)}
                     title={t.hiddenRestoreLabel}
-                    className="flex min-h-[36px] items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-zinc-300 transition hover:bg-white/8 hover:text-white"
+                    className="flex min-h-[32px] items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs text-zinc-300 transition hover:bg-white/8 hover:text-white"
                   >
                     <span className="truncate">{hidden.names[language]}</span>
                     <Eye className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -219,45 +214,50 @@ export function StructureDetailsPanel({
           )}
 
           <div className="space-y-3.5">
-            <div>
-              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                {t.summaryLabel}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                {structure.summary[proseLang]}
-              </p>
+            {/* Descrição + função em bloco único compacto */}
+            <div className="space-y-1.5 text-xs leading-relaxed">
+              <p className="text-zinc-200">{structure.summary[proseLang]}</p>
+              {structure.functionText?.[proseLang] && (
+                <p className="text-neutral-400">{structure.functionText[proseLang]}</p>
+              )}
             </div>
 
-            <div>
-              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                {t.functionLabel}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-                {structure.functionText[proseLang]}
-              </p>
-            </div>
-
+            {/* Lista limpa de Acidentes Anatômicos */}
             {landmarks && landmarks.length > 0 && (
-              <div className="rounded-xl border border-white/8 bg-zinc-950/55 p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-amber-300">
-                    <MapPin className="h-3.5 w-3.5" />
+              <div className="border-t border-white/8 pt-3">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-zinc-300">
+                    <MapPin className="h-3.5 w-3.5 text-zinc-400" />
                     <h3 className="text-[10px] font-semibold uppercase tracking-wider">
                       {t.landmarksTitle} ({landmarks.length})
                     </h3>
                   </div>
-                  <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-zinc-400">
-                    <input
-                      type="checkbox"
-                      checked={showLandmarks}
-                      onChange={onToggleLandmarks}
-                      className="h-3 w-3 rounded accent-amber-400"
-                    />
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showLandmarks}
+                    onClick={onToggleLandmarks}
+                    className="flex items-center gap-1.5 text-[11px] text-zinc-400 transition hover:text-zinc-200"
+                  >
                     <span>{t.showLandmarksLabel}</span>
-                  </label>
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
+                        showLandmarks
+                          ? 'border-white/25 bg-white/25'
+                          : 'border-white/12 bg-white/6'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
+                          showLandmarks ? 'translate-x-3.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
                 </div>
 
-                <div className="mt-2 grid grid-cols-1 gap-1.5 md:grid-cols-2 xl:grid-cols-1">
+                <div className="divide-y divide-white/5">
                   {landmarks.map((lm) => {
                     const isActive = activeLandmarkId === lm.id;
                     return (
@@ -265,36 +265,36 @@ export function StructureDetailsPanel({
                         key={lm.id}
                         type="button"
                         onClick={() => onSelectLandmark(lm)}
-                        className={`rounded-lg border px-2.5 py-2 text-left transition ${
+                        className={`flex w-full items-start gap-2.5 border-l-2 py-2 pl-2 pr-1.5 text-left transition ${
                           isActive
-                            ? 'border-amber-400/50 bg-amber-400/12'
-                            : 'border-white/5 bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.06]'
+                            ? 'border-white bg-white/[0.05]'
+                            : 'border-transparent hover:bg-white/5'
                         }`}
                       >
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold ${
-                              isActive
-                                ? 'bg-amber-400 text-zinc-950'
-                                : 'bg-white/10 text-zinc-200'
+                        <span
+                          className={`mt-0.5 w-4 shrink-0 text-[11px] tabular-nums ${
+                            isActive ? 'font-semibold text-white' : 'text-zinc-500'
+                          }`}
+                        >
+                          {lm.index}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`text-xs leading-snug ${
+                              isActive ? 'font-medium text-white' : 'text-zinc-200'
                             }`}
                           >
-                            {lm.index}
-                          </span>
-                          <span className="text-xs font-medium text-zinc-100">
                             {lm.names[language]}
-                          </span>
+                          </p>
+                          {language !== 'la' && (
+                            <p className="mt-0.5 text-xs italic text-neutral-400">{lm.names.la}</p>
+                          )}
+                          {isActive && (
+                            <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-300">
+                              {lm.description[proseLang]}
+                            </p>
+                          )}
                         </div>
-                        {language !== 'la' && (
-                          <p className="mt-0.5 pl-6 text-[10px] italic text-zinc-500">
-                            {lm.names.la}
-                          </p>
-                        )}
-                        {isActive && (
-                          <p className="mt-1.5 pl-6 text-[11px] leading-relaxed text-zinc-300">
-                            {lm.description[proseLang]}
-                          </p>
-                        )}
                       </button>
                     );
                   })}

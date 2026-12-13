@@ -45,6 +45,19 @@ test('getCutRange uses preset range, selected structure bounds, or defaults', ()
   assert.equal(getCutPresetById('unknown'), null);
 });
 
+test('every cut preset references only valid anatomical system keys', () => {
+  const validSystems = new Set(['skeletal', 'muscular', 'vascular', 'nervous', 'organs']);
+  for (const preset of CUT_PRESETS) {
+    assert.ok(Array.isArray(preset.systems) && preset.systems.length > 0);
+    for (const system of preset.systems) {
+      assert.ok(
+        validSystems.has(system),
+        `preset ${preset.id} usa sistema inválido "${system}"`,
+      );
+    }
+  }
+});
+
 test('sectionStructureToCatalogEntry matches StructureDetailsPanel contract', () => {
   for (const piece of SECTION_PIECES) {
     for (const item of piece.structures) {
