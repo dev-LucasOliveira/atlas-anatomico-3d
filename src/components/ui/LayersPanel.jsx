@@ -33,7 +33,7 @@ export function LayersPanel({
 
   return (
     <aside
-      className={`fixed left-3 top-36 z-20 w-68 max-w-[calc(100vw-1.5rem)] transition-all duration-200 sm:left-4 sm:top-20 ${
+      className={`fixed left-3 top-36 z-20 w-68 max-w-[calc(100vw-1.5rem)] transition-all duration-200 sm:left-4 sm:top-28 ${
         open
           ? 'pointer-events-auto translate-x-0 opacity-100'
           : 'pointer-events-none -translate-x-5 opacity-0'
@@ -48,11 +48,11 @@ export function LayersPanel({
             <button
               type="button"
               onClick={onResetLayers}
-              title={t.showAllLayers}
+              title="Unir todos os sistemas"
               className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:bg-white/8 hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>{t.showAllLayers}</span>
+              <span>Unir todos</span>
             </button>
             <button
               type="button"

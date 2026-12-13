@@ -1,11 +1,15 @@
-import { Html, OrbitControls } from '@react-three/drei';
+import { Environment, Html, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
+import { createClipPlane, updateThreeClipPlane } from '../../utils/cutPlane';
 import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
+import { SectionPieceScene } from './SectionPieceScene';
 import { useExplodeFollow } from './useExplodeFollow';
 
 const CAMERA_TRANSITION_MS = 650;
@@ -322,6 +326,61 @@ function FloatingLabel({ structure, activeLandmark, language, showLatinSubtitle 
   );
 }
 
+const NOOP_RAYCAST = () => {};
+
+function CutPlaneSync({ clipPlane, cutState }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (cutState?.enabled) {
+      updateThreeClipPlane(clipPlane, cutState);
+    }
+    invalidate();
+  }, [
+    clipPlane,
+    cutState,
+    cutState?.axis,
+    cutState?.enabled,
+    cutState?.inverted,
+    cutState?.position,
+    invalidate,
+  ]);
+
+  if (!cutState?.enabled || !cutState.showGuide) return null;
+
+  const pos = cutState.position ?? 0;
+  let position = [0, 0.9, 0];
+  let rotation = [0, 0, 0];
+  let args = [0.65, 1.85];
+
+  if (cutState.axis === 'x') {
+    position = [pos, 0.9, 0];
+    rotation = [0, Math.PI / 2, 0];
+    args = [0.55, 1.85];
+  } else if (cutState.axis === 'y') {
+    position = [0, pos, 0];
+    rotation = [-Math.PI / 2, 0, 0];
+    args = [0.75, 0.45];
+  } else {
+    position = [0, 0.9, pos];
+    rotation = [0, 0, 0];
+    args = [0.75, 1.85];
+  }
+
+  return (
+    <mesh position={position} rotation={rotation} raycast={NOOP_RAYCAST}>
+      <planeGeometry args={args} />
+      <meshBasicMaterial
+        color="#f59e0b"
+        transparent
+        opacity={0.07}
+        side={THREE.DoubleSide}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
 export function AnatomyCanvas({
   layers,
   activatedSystems,
@@ -342,11 +401,18 @@ export function AnatomyCanvas({
   explodeMode,
   explodeTargetId,
   explodeSystem,
+  cutState,
+  activeSectionPiece,
+  hideSectionPinNames,
+  revealedSectionPinIds,
+  sectionGridMode = false,
   onSelect,
+  onSelectSectionStructure,
   onSelectLandmark,
   onCatalogDiscovered,
 }) {
   const studioBg = useMemo(() => createStudioBackgroundTexture(), []);
+  const clipPlane = useMemo(() => createClipPlane(), []);
   const activeStructure = selectedId ? catalogById[selectedId] : undefined;
   const activeLandmark = activeLandmarkId
     ? landmarks.find((lm) => lm.id === activeLandmarkId)
@@ -356,14 +422,19 @@ export function AnatomyCanvas({
     <div className="canvas-touch-area relative h-full w-full bg-[#0d0f13]">
       <Canvas
         frameloop="demand"
-        dpr={1}
+        dpr={[1, 1.5]}
         gl={{
           alpha: false,
           stencil: false,
           powerPreference: 'high-performance',
           antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.08,
         }}
         camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.01, far: 30 }}
+        onCreated={({ gl }) => {
+          gl.localClippingEnabled = true;
+        }}
         onPointerMissed={(e) => {
           if (e.type === 'click') {
             onSelect(null);
@@ -372,62 +443,147 @@ export function AnatomyCanvas({
       >
         <primitive object={studioBg} attach="background" />
 
-        {/* Iluminação neutra de estúdio médico */}
-        <ambientLight intensity={0.62} />
-        <hemisphereLight args={['#f4f4f5', '#18181b', 0.7]} />
-        <directionalLight position={[2.4, 3.4, 3.0]} intensity={1.2} color="#fffcf7" />
-        <directionalLight position={[-2.5, 2.0, -2.2]} intensity={0.55} color="#e4e4e7" />
+        {/* Ambiente leve de estúdio médico (PMREM procedural, 0 KB de HDRI externo, 1 frame) */}
+        <Environment resolution={128} frames={1}>
+          <Lightformer
+            form="rect"
+            intensity={1.1}
+            color="#fff8ee"
+            position={[2.5, 4.0, 3.0]}
+            scale={[5, 5, 1]}
+            target={[0, 0.9, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={0.85}
+            color="#dbeafe"
+            position={[-3.5, 1.8, 2.0]}
+            scale={[4, 6, 1]}
+            target={[0, 0.9, 0]}
+          />
+          <Lightformer
+            form="ring"
+            intensity={1.1}
+            color="#f8fafc"
+            position={[-1.5, 3.2, -3.5]}
+            scale={4}
+            target={[0, 0.9, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={0.4}
+            color="#27272a"
+            position={[0, -2.5, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[6, 6, 1]}
+          />
+        </Environment>
+
+        {/* Iluminação em 3 pontos equilibrada (meio-termo natural de estúdio médico) */}
+        <ambientLight intensity={activeSectionPiece ? 0.82 : 0.48} />
+        <hemisphereLight
+          args={['#f8fafc', '#1f232b', activeSectionPiece ? 0.78 : 0.58]}
+        />
+        <directionalLight
+          position={[2.4, 3.4, 3.0]}
+          intensity={activeSectionPiece ? 0.9 : 1.15}
+          color="#fff9f2"
+        />
+        <directionalLight
+          position={[-2.8, 1.6, 2.2]}
+          intensity={activeSectionPiece ? 0.55 : 0.48}
+          color="#e2eeff"
+        />
+        <directionalLight
+          position={[-1.6, 2.8, -2.8]}
+          intensity={activeSectionPiece ? 0.55 : 0.65}
+          color="#f4f4f5"
+        />
 
         {/* Base circular minimalista abaixo dos pés */}
-        <group position={[0, 0.02, 0]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.31, 0.322, 64]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.12} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.44, 0.444, 64]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.05} />
-          </mesh>
-        </group>
+        {!activeSectionPiece && (
+          <group position={[0, 0.02, 0]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.31, 0.322, 64]} />
+              <meshBasicMaterial color="#ffffff" transparent opacity={0.12} />
+            </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}>
+              <ringGeometry args={[0.44, 0.444, 64]} />
+              <meshBasicMaterial color="#ffffff" transparent opacity={0.05} />
+            </mesh>
+          </group>
+        )}
 
-        {Object.keys(SYSTEM_GLB_PATHS).map((system) =>
-          availableGlbs[system] && activatedSystems[system] ? (
-            <GlbLayerLoader
-              key={system}
-              system={system}
-              url={SYSTEM_GLB_PATHS[system]}
-              layer={layers[system]}
-              showFascia={showFascia}
-              selectedId={selectedId}
-              isolatedId={isolatedId}
-              quizHighlightId={quizHighlightId}
-              quizHighlightTone={quizHighlightTone}
-              hiddenIds={hiddenIds}
-              explodeMode={explodeSystem === system ? explodeMode : 'none'}
-              explodeTargetId={explodeSystem === system ? explodeTargetId : null}
-              onSelect={(id) => onSelect(id)}
-              onCatalogDiscovered={onCatalogDiscovered}
+        {activeSectionPiece ? (
+          <SectionPieceScene
+            piece={activeSectionPiece}
+            language={language}
+            activeStructureId={selectedId}
+            hidePinNames={hideSectionPinNames}
+            revealedPinIds={revealedSectionPinIds}
+            showGrid={sectionGridMode}
+            onSelectStructure={onSelectSectionStructure}
+          />
+        ) : (
+          <>
+            {Object.keys(SYSTEM_GLB_PATHS).map((system) =>
+              availableGlbs[system] && activatedSystems[system] ? (
+                <GlbLayerLoader
+                  key={system}
+                  system={system}
+                  url={SYSTEM_GLB_PATHS[system]}
+                  layer={layers[system]}
+                  showFascia={showFascia}
+                  selectedId={selectedId}
+                  isolatedId={isolatedId}
+                  quizHighlightId={quizHighlightId}
+                  quizHighlightTone={quizHighlightTone}
+                  hiddenIds={hiddenIds}
+                  explodeMode={explodeSystem === system ? explodeMode : 'none'}
+                  explodeTargetId={explodeSystem === system ? explodeTargetId : null}
+                  clipPlane={cutState?.enabled ? clipPlane : null}
+                  onSelect={(id) => onSelect(id)}
+                  onCatalogDiscovered={onCatalogDiscovered}
+                />
+              ) : null,
+            )}
+
+            {showLandmarks && landmarks.length > 0 && (
+              <LandmarkPins
+                landmarks={landmarks}
+                activeLandmarkId={activeLandmarkId}
+                language={language}
+                onSelectLandmark={onSelectLandmark}
+                partId={selectedId}
+              />
+            )}
+
+            {activeStructure && (
+              <FloatingLabel
+                structure={activeStructure}
+                activeLandmark={activeLandmark}
+                language={language}
+                showLatinSubtitle={showLatinSubtitle}
+              />
+            )}
+
+            <CutPlaneSync clipPlane={clipPlane} cutState={cutState} />
+          </>
+        )}
+
+        {!sectionGridMode && (
+          <EffectComposer multisampling={0} enableNormalPass={false}>
+            <N8AO
+              halfRes
+              aoRadius={0.055}
+              distanceFalloff={1.0}
+              intensity={0.85}
+              denoiseSamples={4}
+              denoiseRadius={12}
+              color="#0b0d12"
             />
-          ) : null,
-        )}
-
-        {showLandmarks && landmarks.length > 0 && (
-          <LandmarkPins
-            landmarks={landmarks}
-            activeLandmarkId={activeLandmarkId}
-            language={language}
-            onSelectLandmark={onSelectLandmark}
-            partId={selectedId}
-          />
-        )}
-
-        {activeStructure && (
-          <FloatingLabel
-            structure={activeStructure}
-            activeLandmark={activeLandmark}
-            language={language}
-            showLatinSubtitle={showLatinSubtitle}
-          />
+            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+          </EffectComposer>
         )}
 
         <CameraRig command={cameraCommand} />

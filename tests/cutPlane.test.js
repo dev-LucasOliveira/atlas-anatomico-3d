@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as THREE from 'three';
+import {
+  SECTION_PIECES,
+  sectionStructureToCatalogEntry,
+} from '../src/data/sectionPieces.js';
+import {
+  createClipPlane,
+  CUT_PRESETS,
+  getCutPresetById,
+  getCutRange,
+  isPointClipped,
+  updateThreeClipPlane,
+} from '../src/utils/cutPlane.js';
+
+test('sagittal clip plane keeps x <= pos by default and flips when inverted', () => {
+  const plane = createClipPlane({ axis: 'x', position: 0.02, inverted: false });
+  assert.equal(isPointClipped(new THREE.Vector3(0.05, 1.5, 0), plane), true);
+  assert.equal(isPointClipped(new THREE.Vector3(-0.05, 1.5, 0), plane), false);
+
+  updateThreeClipPlane(plane, { axis: 'x', position: 0.02, inverted: true });
+  assert.equal(isPointClipped(new THREE.Vector3(0.05, 1.5, 0), plane), false);
+  assert.equal(isPointClipped(new THREE.Vector3(-0.05, 1.5, 0), plane), true);
+});
+
+test('coronal clip plane removes anterior wall (+Z) by default', () => {
+  const plane = createClipPlane({ axis: 'z', position: 0.03, inverted: false });
+  assert.equal(isPointClipped(new THREE.Vector3(0, 1.3, 0.08), plane), true);
+  assert.equal(isPointClipped(new THREE.Vector3(0, 1.3, -0.02), plane), false);
+});
+
+test('getCutRange uses preset range, selected structure bounds, or defaults', () => {
+  const headRange = getCutRange('x', null, 'head_nasal');
+  assert.deepEqual(headRange, [-0.11, 0.11]);
+
+  const fakeOrgan = {
+    bounds: { min: [-0.05, 1.1, -0.04], max: [0.05, 1.3, 0.06] },
+  };
+  const organRange = getCutRange('z', fakeOrgan, null);
+  assert.ok(organRange[0] < -0.04 && organRange[1] > 0.06);
+
+  assert.equal(CUT_PRESETS.length, 4);
+  assert.ok(getCutPresetById('head_nasal'));
+  assert.equal(getCutPresetById('unknown'), null);
+});
+
+test('sectionStructureToCatalogEntry matches StructureDetailsPanel contract', () => {
+  for (const piece of SECTION_PIECES) {
+    for (const item of piece.structures) {
+      const entry = sectionStructureToCatalogEntry(piece, item);
+      assert.ok(Array.isArray(entry.connections));
+      assert.equal(typeof entry.summary.pt, 'string');
+      assert.equal(typeof entry.functionText.pt, 'string');
+      assert.equal(typeof entry.names.pt, 'string');
+      assert.equal(typeof entry.names.la, 'string');
+    }
+  }
+});
+

@@ -74,6 +74,20 @@ export function InfoModal({ open, onClose }) {
                 </a>
                 .
               </p>
+              <p>
+                <strong className="text-zinc-200">Man Hummus</strong> (AnatomyNUIG) e{' '}
+                <strong className="text-zinc-200">Vascular Brain Model</strong> (larevalo) — peças
+                em corte sagital licenciadas sob{' '}
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-zinc-200 underline decoration-white/30 hover:text-white"
+                >
+                  CC BY 4.0
+                </a>
+                .
+              </p>
             </div>
           </div>
         </div>

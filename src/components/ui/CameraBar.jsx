@@ -1,4 +1,4 @@
-import { Layers, RotateCcw } from 'lucide-react';
+import { Layers, RotateCcw, Scissors } from 'lucide-react';
 import { translations } from '../../i18n/translations';
 
 const PRESETS = ['front', 'back', 'right', 'left', 'reset'];
@@ -7,10 +7,13 @@ export function CameraBar({
   studyDockOpen,
   currentSystem,
   explodeMode,
+  cutActive = false,
+  cutPanelOpen = false,
   inline = false,
   onPreset,
   onExplodeSystem,
   onRestoreExploded,
+  onToggleCutPanel,
 }) {
   const t = translations.pt;
 
@@ -38,6 +41,21 @@ export function CameraBar({
           <span className="hidden sm:inline">
             {explodeMode === 'all' ? t.restoreSystemLabel : t.explodeSystemLabel}
           </span>
+        </button>
+      )}
+      {onToggleCutPanel && (
+        <button
+          type="button"
+          onClick={onToggleCutPanel}
+          title={t.cutPanelTitle}
+          className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
+            cutActive || cutPanelOpen
+              ? 'bg-amber-300 text-zinc-950 hover:bg-amber-200'
+              : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Scissors className="h-3.5 w-3.5 shrink-0" />
+          <span>{t.cutButton}</span>
         </button>
       )}
       {PRESETS.map((preset) => (

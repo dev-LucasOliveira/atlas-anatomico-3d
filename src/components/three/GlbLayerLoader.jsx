@@ -2,21 +2,19 @@ import { Html, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import {
+  createHighlightedAnatomyClone,
+  getPooledAnatomyMaterial,
+  setMaterialClipActive,
+} from '../../utils/anatomyMaterials';
+import { isPointClipped } from '../../utils/cutPlane';
 import { computeSystemExplodeOffsets } from '../../utils/explode';
 import { isFasciaOrBursa, resolveDynamicAnatomyEntry } from '../../utils/zAnatomyCatalog';
 import { EXPLODE_FRAME_PRIORITY, explodeWrapperName } from './useExplodeFollow';
 
 const NOOP_RAYCAST = () => {};
 const DEFAULT_RAYCAST = THREE.Mesh.prototype.raycast;
-const MUSCLE_PALETTE = ['#b53a36', '#a83431', '#c14942', '#9e2e2c', '#ba423d'];
-
-function hashString(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = (h * 31 + str.charCodeAt(i)) | 0;
-  }
-  return Math.abs(h);
-}
+const EMPTY_CLIPPING_PLANES = [];
 
 function getOriginalNodeName(node) {
   return node?.userData?.name || node?.name || '';
@@ -46,135 +44,6 @@ function resolvePartId(object, sceneRoot) {
   return null;
 }
 
-function getOrganColorByName(partName) {
-  const n = (partName ?? '').toLowerCase();
-  if (/spleen/.test(n)) return '#6e2c4b';
-  if (/thymus/.test(n)) return '#d9a48f';
-  if (/tonsil/.test(n)) return '#c96573';
-  if (/\bnodes?\b/.test(n)) return '#8da85e';
-  if (/liver/.test(n)) return '#7d2c23';
-  if (/gallbladder|bile/.test(n)) return '#3f6212';
-  if (/stomach/.test(n)) return '#c97865';
-  if (/pancreas/.test(n)) return '#d9a760';
-  if (/kidney|renal/.test(n)) return '#8b2e38';
-  if (/lung/.test(n)) return '#d97f8a';
-  if (/trachea|bronch|epiglottis/.test(n)) return '#d6cbbd';
-  if (/colon|jejunum|duodenum|appendix|taenia/.test(n)) return '#cf7b6f';
-  if (/bladder|ureter|urethra/.test(n)) return '#c9886b';
-  if (/testis|epididymis|prostate|seminal|penis|deferens|ejaculatory/.test(n)) return '#c7837a';
-  if (/thyroid|parathyroid|suprarenal|parotid|submandibular|sublingual|hypophysis|pineal/.test(n)) {
-    return '#c96b63';
-  }
-  if (/tongue|palate|uvula|pharynx|gingiva/.test(n)) return '#c45b68';
-  return '#b85d58';
-}
-
-function resolveMaterialSpec(srcMat, system, partName, isMirrored) {
-  const matName = srcMat?.name ?? '';
-  const isThinSheet = /fascia|ligament|capsule|cartilage|bursa|peritoneum|pleura/i.test(matName);
-  const side = isThinSheet ? THREE.DoubleSide : isMirrored ? THREE.BackSide : THREE.FrontSide;
-
-  const color = srcMat?.color ? srcMat.color.clone() : new THREE.Color('#cccccc');
-  const metalness = srcMat?.metalness ?? 0;
-
-  if (system === 'skeletal') {
-    if (/^bone/i.test(matName) || metalness > 0.25) {
-      color.set('#ebe2d0');
-    }
-  } else if (system === 'muscular') {
-    const isMuscleShader =
-      !/tendon|cartilage|ligament|fascia|bursa|capsule/i.test(matName) &&
-      (metalness > 0.2 || (color.r > 0.85 && color.g > 0.85 && color.b > 0.85));
-
-    if (isMuscleShader) {
-      const baseKey = (partName ?? '').replace(/\.[lr]$/, '');
-      color.set(MUSCLE_PALETTE[hashString(baseKey) % MUSCLE_PALETTE.length]);
-    } else if (/tendon/i.test(matName)) {
-      color.set('#e8d4cf');
-    }
-  } else if (system === 'vascular') {
-    if (metalness > 0.25) {
-      color.set('#9e2a2f');
-    }
-  } else if (system === 'organs') {
-    if (/^organ/i.test(matName) || /^bronchi/i.test(matName) || /^lymph/i.test(matName)) {
-      color.set(getOrganColorByName(partName));
-    }
-  } else if (system === 'nervous') {
-    if (/^frontal lobe/i.test(matName)) color.set('#df9a8c');
-    else if (/^parietal lobe/i.test(matName)) color.set('#d9b38c');
-    else if (/^temporal lobe/i.test(matName)) color.set('#c99b84');
-    else if (/^occipital lobe/i.test(matName)) color.set('#b8969e');
-    else if (/^limbic lobe/i.test(matName)) color.set('#d4878f');
-    else if (/^insula/i.test(matName)) color.set('#c78c80');
-    else if (/^interlobar sulci/i.test(matName)) color.set('#7d5c55');
-    else if (/^nerve/i.test(matName)) color.set('#e8c547');
-    else if (/^bone/i.test(matName)) color.set('#ebe2d0');
-    else if (/^cornea/i.test(matName)) color.set('#c8e4f4');
-    else if (/^iris/i.test(matName)) color.set('#4a6b8a');
-    else if (/^eye$/i.test(matName)) color.set('#eef2f5');
-    else if (/^orbicularis/i.test(matName)) color.set('#b53a36');
-  }
-
-  const baseOpacity = /fascia|peritoneum/i.test(matName)
-    ? 0.3
-    : /^cornea/i.test(matName)
-      ? 0.35
-      : (srcMat?.opacity ?? 1);
-  const shininess = system === 'vascular' ? 26 : system === 'skeletal' ? 16 : 12;
-  const hex = color.getHexString();
-
-  return {
-    key: `${system}:${hex}:${side}:${baseOpacity.toFixed(2)}`,
-    color,
-    side,
-    baseOpacity,
-    shininess,
-  };
-}
-
-/**
- * Reutiliza materiais idênticos entre centenas de malhas da mesma camada
- * (reduzindo centenas de trocas de material na GPU para ~10–15 materiais por camada).
- */
-function getPooledMaterial(pool, srcMat, system, partName, isMirrored) {
-  const spec = resolveMaterialSpec(srcMat, system, partName, isMirrored);
-  const existing = pool.get(spec.key);
-  if (existing) return existing;
-
-  const mat = new THREE.MeshPhongMaterial({
-    color: spec.color,
-    emissive: new THREE.Color('#000000'),
-    emissiveIntensity: 0,
-    specular: new THREE.Color('#1f1f1f'),
-    shininess: spec.shininess,
-    side: spec.side,
-    transparent: spec.baseOpacity < 0.99,
-    opacity: spec.baseOpacity,
-    depthWrite: spec.baseOpacity >= 0.99,
-  });
-  mat.userData.baseOpacity = spec.baseOpacity;
-  pool.set(spec.key, mat);
-  return mat;
-}
-
-function createHighlightedClone(baseMat, tone = 'selected') {
-  const emissiveColors = {
-    selected: '#d97706',
-    target: '#d97706',
-    correct: '#16a34a',
-    wrong: '#dc2626',
-  };
-  const emissiveIntensity = tone === 'target' ? 0.85 : 0.55;
-  const highlighted = baseMat.clone();
-  highlighted.emissive.set(emissiveColors[tone] ?? emissiveColors.selected);
-  highlighted.emissiveIntensity = emissiveIntensity;
-  highlighted.transparent = false;
-  highlighted.opacity = 1;
-  highlighted.depthWrite = true;
-  return highlighted;
-}
-
 function GlbScene({
   system,
   url,
@@ -187,6 +56,7 @@ function GlbScene({
   hiddenIds,
   explodeMode,
   explodeTargetId,
+  clipPlane,
   onSelect,
   onCatalogDiscovered,
 }) {
@@ -232,8 +102,8 @@ function GlbScene({
 
       if (obj.material) {
         const assigned = Array.isArray(obj.material)
-          ? obj.material.map((m) => getPooledMaterial(pool, m, system, partId, isMirrored))
-          : getPooledMaterial(pool, obj.material, system, partId, isMirrored);
+          ? obj.material.map((m) => getPooledAnatomyMaterial(pool, m, system, partId, isMirrored))
+          : getPooledAnatomyMaterial(pool, obj.material, system, partId, isMirrored);
         obj.material = assigned;
         obj.userData.pooledMaterial = assigned;
       }
@@ -410,6 +280,38 @@ function GlbScene({
 
   // Destaca apenas a única estrutura selecionada com um clone temporário de material
   const prevSelectedMeshesRef = useRef([]);
+
+  // Aplica/remove plano de corte anatômico no pool de materiais (e na peça destacada)
+  useEffect(() => {
+    const planes = clipPlane ? [clipPlane] : EMPTY_CLIPPING_PLANES;
+
+    const applyClip = (mat) => {
+      const nextSide = clipPlane ? THREE.DoubleSide : (mat.userData.baseSide ?? THREE.FrontSide);
+      const hadPlanes = (mat.clippingPlanes?.length ?? 0) > 0;
+      const hasPlanes = planes.length > 0;
+      mat.clippingPlanes = planes;
+      setMaterialClipActive(mat, hasPlanes);
+      if (mat.side !== nextSide || hadPlanes !== hasPlanes) {
+        mat.side = nextSide;
+        mat.needsUpdate = true;
+      }
+    };
+
+    for (const mat of materialPool.values()) {
+      applyClip(mat);
+    }
+
+    for (const mesh of prevSelectedMeshesRef.current) {
+      const currentMat = mesh.material;
+      if (Array.isArray(currentMat)) {
+        currentMat.forEach(applyClip);
+      } else if (currentMat) {
+        applyClip(currentMat);
+      }
+    }
+
+    invalidate();
+  }, [clipPlane, invalidate, materialPool]);
   useEffect(() => {
     const restorePrevious = () => {
       for (const mesh of prevSelectedMeshesRef.current) {
@@ -438,8 +340,8 @@ function GlbScene({
           const base = mesh.userData.pooledMaterial;
           if (!base) continue;
           mesh.material = Array.isArray(base)
-            ? base.map((m) => createHighlightedClone(m, highlightTone))
-            : createHighlightedClone(base, highlightTone);
+            ? base.map((m) => createHighlightedAnatomyClone(m, highlightTone))
+            : createHighlightedAnatomyClone(base, highlightTone);
           prevSelectedMeshesRef.current.push(mesh);
         }
       }
@@ -463,6 +365,7 @@ function GlbScene({
       object={clonedScene}
       onClick={(e) => {
         if (e.delta > 6) return;
+        if (clipPlane && isPointClipped(e.point, clipPlane)) return;
         e.stopPropagation();
         const id = resolvePartId(e.object, clonedScene);
         if (id) onSelect(id);

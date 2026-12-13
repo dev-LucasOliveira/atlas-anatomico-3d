@@ -2,13 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnatomyCanvas } from './components/three/AnatomyCanvas';
 import { AiTutorPanel } from './components/ui/AiTutorPanel';
 import { CameraBar } from './components/ui/CameraBar';
+import { CutPlanePanel } from './components/ui/CutPlanePanel';
 import { InfoModal } from './components/ui/InfoModal';
+import { LabCatalog } from './components/ui/LabCatalog';
+import { LabViewer } from './components/ui/LabViewer';
+import { LayersPanel } from './components/ui/LayersPanel';
 import { QuizPanel } from './components/ui/QuizPanel';
 import { StudyDock } from './components/ui/StudyDock';
 import { StructureDetailsPanel } from './components/ui/StructureDetailsPanel';
 import { StudyActions } from './components/ui/StudyActions';
 import { TopBar } from './components/ui/TopBar';
 import { getLandmarksForStructure } from './data/boneLandmarks';
+import {
+  getLabSpecimenById,
+  LAB_SPECIMENS,
+  labPinToCatalogEntry,
+  labSpecimenToCatalogEntry,
+} from './data/labSpecimens';
 import { SYSTEM_GLB_PATHS, useAvailableGlbSystems } from './hooks/useAvailableGlbSystems';
 import { useStructureIndex } from './hooks/useStructureIndex';
 import { translations } from './i18n/translations';
@@ -19,6 +29,11 @@ import {
   getQuizHintCamera,
   getStructureCamera,
 } from './utils/camera';
+import {
+  getCutPresetById,
+  getDefaultCutPosition,
+  INITIAL_CUT_STATE,
+} from './utils/cutPlane';
 import { isFasciaOrBursa } from './utils/zAnatomyCatalog';
 
 const SECTION_PRESETS = {
@@ -141,6 +156,23 @@ export function App() {
   const [explodeMode, setExplodeMode] = useState('none');
   const [explodeTargetId, setExplodeTargetId] = useState(null);
   const [explodeSystem, setExplodeSystem] = useState(null);
+  const [cutState, setCutState] = useState(INITIAL_CUT_STATE);
+  const [cutPanelOpen, setCutPanelOpen] = useState(false);
+  const [layersPanelOpen, setLayersPanelOpen] = useState(false);
+  const urlParams = useMemo(() => new URLSearchParams(window.location.search), []);
+  const gridParam = urlParams.get('grid');
+  const verifyParam = urlParams.get('verify');
+  const [appMode, setAppMode] = useState(() => (gridParam || verifyParam ? 'lab' : 'whole_body'));
+  const [activeLabSpecimenId, setActiveLabSpecimenId] = useState(
+    () => gridParam || verifyParam || null,
+  );
+  const [labExamMode, setLabExamMode] = useState(false);
+  const [revealedLabPinIds, setRevealedLabPinIds] = useState(() => new Set());
+  const sectionGridMode = Boolean(gridParam && activeLabSpecimenId === gridParam);
+  const cleanCaptureMode = Boolean(
+    (gridParam && activeLabSpecimenId === gridParam) ||
+      (verifyParam && activeLabSpecimenId === verifyParam),
+  );
 
   const cameraSeq = useRef(0);
   const [cameraCommand, setCameraCommand] = useState(null);
@@ -181,15 +213,35 @@ export function App() {
     (selectedId ? allCatalogById[selectedId]?.system : null) ??
     QUIZ_SYSTEMS.find((system) => layers[system]?.visible) ??
     null;
-  const activeCatalog = useMemo(
-    () => (currentSystem ? (glbCatalogMap[currentSystem] ?? []) : []),
-    [currentSystem, glbCatalogMap],
-  );
+  const activeCatalog = useMemo(() => {
+    const visibleSystems = QUIZ_SYSTEMS.filter((system) => layers[system]?.visible);
+    if (visibleSystems.length > 0) {
+      return visibleSystems.flatMap((system) => glbCatalogMap[system] ?? []);
+    }
+    return currentSystem ? (glbCatalogMap[currentSystem] ?? []) : [];
+  }, [currentSystem, glbCatalogMap, layers]);
   const catalogById = useMemo(
     () => Object.fromEntries(activeCatalog.map((item) => [item.id, item])),
     [activeCatalog],
   );
-  const selectedStructure = selectedId ? (catalogById[selectedId] ?? null) : null;
+  const activeLabSpecimen = useMemo(
+    () => (appMode === 'lab' ? getLabSpecimenById(activeLabSpecimenId) : null),
+    [activeLabSpecimenId, appMode],
+  );
+  const selectedLabPinStructure = useMemo(() => {
+    if (!activeLabSpecimen || !selectedId) return null;
+    if (labExamMode && !revealedLabPinIds.has(selectedId)) return null;
+    const pin = (activeLabSpecimen.pins ?? []).find((p) => p.id === selectedId);
+    return pin ? labPinToCatalogEntry(activeLabSpecimen, pin) : null;
+  }, [activeLabSpecimen, labExamMode, revealedLabPinIds, selectedId]);
+  const selectedStructure =
+    selectedLabPinStructure ??
+    (activeLabSpecimen ? null : selectedId ? (catalogById[selectedId] ?? null) : null);
+  const tutorStructure = useMemo(() => {
+    if (selectedStructure) return selectedStructure;
+    if (activeLabSpecimen) return labSpecimenToCatalogEntry(activeLabSpecimen);
+    return null;
+  }, [activeLabSpecimen, selectedStructure]);
   const queuedTarget = quizQueue[quizIndex] ?? null;
   const quizTarget = queuedTarget ? (catalogById[queuedTarget.id] ?? queuedTarget) : null;
   const quizWrongStructure = quizWrongId ? (catalogById[quizWrongId] ?? null) : null;
@@ -279,6 +331,9 @@ export function App() {
       setExplodeMode('none');
       setExplodeTargetId(null);
       setExplodeSystem(null);
+      setCutState(INITIAL_CUT_STATE);
+      setCutPanelOpen(false);
+      setActiveLabSpecimenId(null);
 
       const requiredSys = SECTION_REQUIRED_SYSTEM[sectionId];
       if (anyGlbLoaded && requiredSys && !availableGlbs[requiredSys]) {
@@ -422,16 +477,25 @@ export function App() {
     [explodeMode, explodeSystem, explodeTargetId, selectedStructure],
   );
 
-  const handleCameraPreset = useCallback((preset) => {
-    const cam = getPresetCamera(preset);
-    cameraSeq.current += 1;
-    setCameraCommand({ id: cameraSeq.current, ...cam });
-    if (preset === 'reset') {
-      setSelectedId(null);
-      setActiveLandmarkId(null);
-      setIsolatedId(null);
-    }
-  }, []);
+  const handleCameraPreset = useCallback(
+    (preset) => {
+      if (activeLabSpecimen && preset === 'reset') {
+        cameraSeq.current += 1;
+        setCameraCommand({ id: cameraSeq.current, ...activeLabSpecimen.defaultCamera });
+        setSelectedId(null);
+        return;
+      }
+      const cam = getPresetCamera(preset);
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+      if (preset === 'reset') {
+        setSelectedId(null);
+        setActiveLandmarkId(null);
+        setIsolatedId(null);
+      }
+    },
+    [activeLabSpecimen],
+  );
 
   const handleToggleIsolate = useCallback(() => {
     if (!selectedId) return;
@@ -472,6 +536,9 @@ export function App() {
       setExplodeMode('none');
       setExplodeTargetId(null);
       setExplodeSystem(null);
+      setCutState(INITIAL_CUT_STATE);
+      setCutPanelOpen(false);
+      setActiveLabSpecimenId(null);
     },
     [allCatalog, quizConfig.region, showFascia],
   );
@@ -534,6 +601,9 @@ export function App() {
       setExplodeMode('none');
       setExplodeTargetId(null);
       setExplodeSystem(null);
+      setCutState(INITIAL_CUT_STATE);
+      setCutPanelOpen(false);
+      setActiveLabSpecimenId(null);
       setQuizStatus('active');
       setSelectedId(null);
       setActiveLandmarkId(null);
@@ -780,27 +850,361 @@ export function App() {
     setCameraCommand({ id: cameraSeq.current, ...cam });
   }, []);
 
+  const handleToggleCutPanel = useCallback(() => {
+    if (activeLabSpecimenId) {
+      setActiveLabSpecimenId(null);
+      setAppMode('whole_body');
+      setSelectedId(null);
+      setCutPanelOpen(true);
+      return;
+    }
+    setCutPanelOpen((wasOpen) => {
+      const nextOpen = !wasOpen;
+      if (nextOpen) {
+        setLayersPanelOpen(false);
+        setCutState((prev) =>
+          prev.enabled
+            ? prev
+            : {
+                ...prev,
+                enabled: true,
+                position: getDefaultCutPosition(prev.axis, selectedStructure),
+                presetId: null,
+              },
+        );
+      }
+      return nextOpen;
+    });
+  }, [activeLabSpecimenId, selectedStructure]);
+
+  const handleChangeCutAxis = useCallback(
+    (axis) => {
+      setCutState((prev) => ({
+        ...prev,
+        enabled: true,
+        axis,
+        position: getDefaultCutPosition(axis, selectedStructure),
+        presetId: null,
+      }));
+    },
+    [selectedStructure],
+  );
+
+  const handleChangeCutPosition = useCallback((position) => {
+    setCutState((prev) => ({
+      ...prev,
+      enabled: true,
+      position,
+    }));
+  }, []);
+
+  const handleToggleCutInvert = useCallback(() => {
+    setCutState((prev) => ({
+      ...prev,
+      enabled: true,
+      inverted: !prev.inverted,
+    }));
+  }, []);
+
+  const handleToggleCutGuide = useCallback(() => {
+    setCutState((prev) => ({
+      ...prev,
+      showGuide: !prev.showGuide,
+    }));
+  }, []);
+
+  const handleDisableCut = useCallback(() => {
+    setCutState(INITIAL_CUT_STATE);
+    setHiddenIds([]);
+    setCutPanelOpen(false);
+  }, []);
+
+  const handleApplyCutPreset = useCallback((presetId) => {
+    const preset = getCutPresetById(presetId);
+    if (!preset) return;
+
+    const systemSet = new Set(preset.systems);
+    setActivatedSystems((prev) =>
+      Object.fromEntries(
+        Object.keys(prev).map((system) => [system, prev[system] || systemSet.has(system)]),
+      ),
+    );
+    setLayers(
+      Object.fromEntries(
+        Object.keys(SECTION_PRESETS.bones).map((system) => [
+          system,
+          { visible: systemSet.has(system), opacity: 1 },
+        ]),
+      ),
+    );
+    setActiveSection(SYSTEM_SECTION[preset.systems[0]] ?? null);
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+    setIsolatedId(null);
+    setHiddenIds(preset.hiddenIds ?? []);
+    setExplodeMode('none');
+    setExplodeTargetId(null);
+    setExplodeSystem(null);
+
+    setCutState({
+      enabled: true,
+      axis: preset.axis,
+      position: preset.position,
+      inverted: preset.inverted,
+      showGuide: false,
+      presetId: preset.id,
+    });
+    setCutPanelOpen(true);
+
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...preset.camera });
+  }, []);
+
+  const handleSelectInternalStructure = useCallback((id) => {
+    setSelectedId(id);
+    setActiveLandmarkId(null);
+    setIsolatedId(null);
+    setStudyDockOpen(true);
+    setStudyDockTab('structure');
+  }, []);
+
+  const visibleSystemsCount = useMemo(
+    () => QUIZ_SYSTEMS.filter((system) => layers[system]?.visible).length,
+    [layers],
+  );
+
+  const handleToggleLayersPanel = useCallback(() => {
+    setLayersPanelOpen((prev) => {
+      const next = !prev;
+      if (next) setCutPanelOpen(false);
+      return next;
+    });
+  }, []);
+
+  const handleToggleLayer = useCallback((systemId) => {
+    setLayers((prev) => {
+      const nextVisible = !prev[systemId].visible;
+      const next = {
+        ...prev,
+        [systemId]: { ...prev[systemId], visible: nextVisible },
+      };
+      const visibleNow = QUIZ_SYSTEMS.filter((s) => next[s]?.visible);
+      setActiveSection(visibleNow.length === 1 ? SYSTEM_SECTION[visibleNow[0]] : null);
+      return next;
+    });
+    setActivatedSystems((prev) => (prev[systemId] ? prev : { ...prev, [systemId]: true }));
+  }, []);
+
+  const handleChangeLayerOpacity = useCallback((systemId, opacity) => {
+    setLayers((prev) => ({
+      ...prev,
+      [systemId]: { ...prev[systemId], opacity },
+    }));
+  }, []);
+
+  const handleCombineAllLayers = useCallback(() => {
+    const systemsToShow = QUIZ_SYSTEMS.filter((s) => availableGlbs[s]);
+    const targetSystems = systemsToShow.length > 0 ? systemsToShow : QUIZ_SYSTEMS;
+    const targetSet = new Set(targetSystems);
+
+    setActivatedSystems((prev) =>
+      Object.fromEntries(
+        Object.keys(prev).map((s) => [s, prev[s] || targetSet.has(s)]),
+      ),
+    );
+    setLayers((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([s, state]) => [
+          s,
+          { ...state, visible: targetSet.has(s), opacity: 1 },
+        ]),
+      ),
+    );
+    setActiveSection(targetSystems.length === 1 ? SYSTEM_SECTION[targetSystems[0]] : null);
+  }, [availableGlbs]);
+
+  const handleChangeAppMode = useCallback(
+    (nextMode) => {
+      if (nextMode === appMode) return;
+      if (nextMode === 'lab') {
+        setAppMode('lab');
+        setStudyDockOpen(false);
+        setCutPanelOpen(false);
+        setLayersPanelOpen(false);
+        if (quizStatus !== 'idle') {
+          handleCloseQuiz();
+        }
+        return;
+      }
+
+      setAppMode('whole_body');
+      setActiveLabSpecimenId(null);
+      setSelectedId(null);
+      setActiveLandmarkId(null);
+      setLabExamMode(false);
+      setRevealedLabPinIds(new Set());
+      setStudyDockOpen(false);
+      const cam = getPresetCamera('reset');
+      cameraSeq.current += 1;
+      setCameraCommand({ id: cameraSeq.current, ...cam });
+    },
+    [appMode, handleCloseQuiz, quizStatus],
+  );
+
+  const handleOpenLabSpecimen = useCallback((specimenId) => {
+    const specimen = getLabSpecimenById(specimenId);
+    if (!specimen) return;
+    setAppMode('lab');
+    setActiveLabSpecimenId(specimen.id);
+    setLabExamMode(false);
+    setRevealedLabPinIds(new Set());
+    setCutState(INITIAL_CUT_STATE);
+    setCutPanelOpen(false);
+    setStudyDockOpen(false);
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+    setIsolatedId(null);
+    setHiddenIds([]);
+    setExplodeMode('none');
+    setExplodeTargetId(null);
+    setExplodeSystem(null);
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...specimen.defaultCamera });
+  }, []);
+
+  const handleBackToLabCatalog = useCallback(() => {
+    setActiveLabSpecimenId(null);
+    setSelectedId(null);
+    setActiveLandmarkId(null);
+    setLabExamMode(false);
+    setRevealedLabPinIds(new Set());
+    setStudyDockOpen(false);
+  }, []);
+
+  const handleSelectLabPin = useCallback(
+    (pin) => {
+      if (!pin?.id) return;
+      setSelectedId(pin.id);
+      setActiveLandmarkId(null);
+
+      const isHiddenInExam = labExamMode && !revealedLabPinIds.has(pin.id);
+      if (!isHiddenInExam) {
+        setStudyDockOpen(true);
+        setStudyDockTab('structure');
+      }
+
+      const pos =
+        pin.position ?? (Array.isArray(pin.pin2d) ? [pin.pin2d[0], pin.pin2d[1], 0.08] : null);
+      if (Array.isArray(pos) && activeLabSpecimen) {
+        const [px, py, pz] = pos;
+        cameraSeq.current += 1;
+        setCameraCommand({
+          id: cameraSeq.current,
+          target: [px, py, pz],
+          position: [px, py + 0.03, pz + 1.05],
+        });
+      }
+    },
+    [activeLabSpecimen, labExamMode, revealedLabPinIds],
+  );
+
+  const handleToggleLabExamMode = useCallback(() => {
+    setLabExamMode((prev) => {
+      const next = !prev;
+      setRevealedLabPinIds(new Set());
+      if (next) {
+        setStudyDockOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleRevealLabPin = useCallback((pinId) => {
+    setRevealedLabPinIds((prev) => {
+      const next = new Set(prev);
+      next.add(pinId);
+      return next;
+    });
+    setSelectedId(pinId);
+    setStudyDockOpen(true);
+    setStudyDockTab('structure');
+  }, []);
+
+  const handleRevealAllLabPins = useCallback(() => {
+    if (!activeLabSpecimen) return;
+    setRevealedLabPinIds(new Set((activeLabSpecimen.pins ?? []).map((p) => p.id)));
+  }, [activeLabSpecimen]);
+
+  const handleHideAllLabPins = useCallback(() => {
+    setRevealedLabPinIds(new Set());
+    setStudyDockOpen(false);
+  }, []);
+
+  const handleOpenLabTutor = useCallback(() => {
+    setStudyDockOpen(true);
+    setStudyDockTab('tutor');
+  }, []);
+
+  const handleResetLabCamera = useCallback(() => {
+    if (!activeLabSpecimen) return;
+    cameraSeq.current += 1;
+    setCameraCommand({ id: cameraSeq.current, ...activeLabSpecimen.defaultCamera });
+  }, [activeLabSpecimen]);
+
+  const isLabCatalogView = appMode === 'lab' && !activeLabSpecimen;
+
   return (
     <main className="relative h-dvh w-screen overflow-hidden bg-[#0d0f13] text-zinc-100">
-      <TopBar
-        language={language}
-        showLatinSubtitle={showLatinSubtitle}
-        catalog={allCatalog}
-        activeSection={activeSection}
-        availableGlbs={availableGlbs}
-        onSelectSection={handleSelectSection}
-        onChangeLanguage={setLanguage}
-        onToggleLatinSubtitle={() => setShowLatinSubtitle((prev) => !prev)}
-        onSelectStructure={focusOnStructure}
-        onOpenInfo={() => setInfoOpen(true)}
-      />
+      {!cleanCaptureMode && (
+        <TopBar
+          appMode={appMode}
+          language={language}
+          showLatinSubtitle={showLatinSubtitle}
+          catalog={allCatalog}
+          activeSection={activeSection}
+          visibleSystemsCount={visibleSystemsCount}
+          layersPanelOpen={layersPanelOpen}
+          availableGlbs={availableGlbs}
+          onChangeAppMode={handleChangeAppMode}
+          onSelectSection={handleSelectSection}
+          onToggleLayersPanel={handleToggleLayersPanel}
+          onChangeLanguage={setLanguage}
+          onToggleLatinSubtitle={() => setShowLatinSubtitle((prev) => !prev)}
+          onSelectStructure={focusOnStructure}
+          onOpenInfo={() => setInfoOpen(true)}
+        />
+      )}
 
-      {noticeText && (
+      {!cleanCaptureMode && appMode === 'whole_body' && (
+        <LayersPanel
+          layers={layers}
+          activatedSystems={activatedSystems}
+          catalog={allCatalog}
+          availableGlbs={availableGlbs}
+          showFascia={showFascia}
+          open={layersPanelOpen}
+          onClose={() => setLayersPanelOpen(false)}
+          onToggleFascia={() => setShowFascia((prev) => !prev)}
+          onToggleLayer={handleToggleLayer}
+          onChangeOpacity={handleChangeLayerOpacity}
+          onResetLayers={handleCombineAllLayers}
+        />
+      )}
+
+      {noticeText && appMode === 'whole_body' && (
         <div className="pointer-events-none fixed inset-x-0 top-28 z-30 flex justify-center px-4">
           <div className="rounded-xl border border-amber-400/30 bg-zinc-900/96 px-3.5 py-2 text-center text-xs text-amber-200 shadow-2xl">
             {noticeText}
           </div>
         </div>
+      )}
+
+      {isLabCatalogView && (
+        <LabCatalog
+          specimens={LAB_SPECIMENS}
+          language={language}
+          onOpenSpecimen={handleOpenLabSpecimen}
+        />
       )}
 
       <AnatomyCanvas
@@ -823,41 +1227,99 @@ export function App() {
         explodeMode={explodeMode}
         explodeTargetId={explodeTargetId}
         explodeSystem={explodeSystem}
+        cutState={cutState}
+        activeSectionPiece={activeLabSpecimen}
+        hideSectionPinNames={labExamMode}
+        revealedSectionPinIds={revealedLabPinIds}
+        sectionGridMode={sectionGridMode}
         onSelect={handleCanvasSelect}
+        onSelectSectionStructure={handleSelectLabPin}
         onSelectLandmark={handleSelectLandmark}
         onCatalogDiscovered={handleCatalogDiscovered}
       />
 
-      <CameraBar
-        studyDockOpen={studyDockOpen}
-        currentSystem={currentSystem}
-        explodeMode={explodeMode}
-        onPreset={handleCameraPreset}
-        onExplodeSystem={handleExplodeSystem}
-        onRestoreExploded={handleRestoreExploded}
-      />
+      {!cleanCaptureMode && appMode === 'whole_body' && (
+        <CameraBar
+          studyDockOpen={studyDockOpen}
+          currentSystem={currentSystem}
+          explodeMode={explodeMode}
+          cutActive={cutState.enabled}
+          cutPanelOpen={cutPanelOpen}
+          onPreset={handleCameraPreset}
+          onExplodeSystem={handleExplodeSystem}
+          onRestoreExploded={handleRestoreExploded}
+          onToggleCutPanel={handleToggleCutPanel}
+        />
+      )}
 
-      <StudyActions
-        studyDockOpen={studyDockOpen}
-        quizActive={quizStatus !== 'idle'}
-        onOpenStudyDock={handleOpenStudyDock}
-        onToggleQuiz={handleToggleQuiz}
-      />
+      {cutPanelOpen && appMode === 'whole_body' && !cleanCaptureMode && (
+        <CutPlanePanel
+          cutState={cutState}
+          language={language}
+          catalogById={catalogById}
+          selectedId={selectedId}
+          selectedStructure={selectedStructure}
+          studyDockOpen={studyDockOpen}
+          onChangeAxis={handleChangeCutAxis}
+          onChangePosition={handleChangeCutPosition}
+          onToggleInvert={handleToggleCutInvert}
+          onToggleGuide={handleToggleCutGuide}
+          onApplyPreset={handleApplyCutPreset}
+          onOpenSectionPiece={handleOpenLabSpecimen}
+          onSelectInternalStructure={handleSelectInternalStructure}
+          onDisableCut={handleDisableCut}
+          onClose={() => setCutPanelOpen(false)}
+        />
+      )}
 
-      {studyDockOpen && (
+      {activeLabSpecimen && !cleanCaptureMode && (
+        <LabViewer
+          specimen={activeLabSpecimen}
+          language={language}
+          selectedId={selectedId}
+          examMode={labExamMode}
+          revealedPinIds={revealedLabPinIds}
+          studyDockOpen={studyDockOpen}
+          onBackToCatalog={handleBackToLabCatalog}
+          onSelectPin={handleSelectLabPin}
+          onToggleExamMode={handleToggleLabExamMode}
+          onRevealPin={handleRevealLabPin}
+          onRevealAllPins={handleRevealAllLabPins}
+          onHideAllPins={handleHideAllLabPins}
+          onOpenTutor={handleOpenLabTutor}
+          onResetCamera={handleResetLabCamera}
+        />
+      )}
+
+      {!cleanCaptureMode && !isLabCatalogView && (
+        <StudyActions
+          studyDockOpen={studyDockOpen}
+          quizActive={quizStatus !== 'idle'}
+          showQuiz={appMode === 'whole_body'}
+          onOpenStudyDock={handleOpenStudyDock}
+          onToggleQuiz={handleToggleQuiz}
+        />
+      )}
+
+      {studyDockOpen && !isLabCatalogView && (
         <StudyDock
           activeTab={studyDockTab}
           selectedTitle={selectedStructure?.names?.[language] ?? ''}
           cameraBar={
-            <CameraBar
-              inline
-              studyDockOpen={studyDockOpen}
-              currentSystem={currentSystem}
-              explodeMode={explodeMode}
-              onPreset={handleCameraPreset}
-              onExplodeSystem={handleExplodeSystem}
-              onRestoreExploded={handleRestoreExploded}
-            />
+            appMode === 'whole_body' ? (
+              <CameraBar
+                inline
+                studyDockOpen={studyDockOpen}
+                currentSystem={currentSystem}
+                explodeMode={explodeMode}
+                cutActive={cutState.enabled}
+                cutPanelOpen={cutPanelOpen}
+                onPreset={handleCameraPreset}
+                onExplodeSystem={handleExplodeSystem}
+                onRestoreExploded={handleRestoreExploded}
+                onToggleCutPanel={handleToggleCutPanel}
+              />
+            ) : null
           }
           onTabChange={handleStudyDockTabChange}
           onClose={() => setStudyDockOpen(false)}
@@ -896,15 +1358,17 @@ export function App() {
               />
             ) : (
               <div className="p-4 text-sm text-zinc-300">
-                {translations.pt.studySelectStructureHint}
+                {activeLabSpecimen && labExamMode
+                  ? 'No Modo Prova, clique em "Revelar" no pin selecionado para ver os detalhes.'
+                  : translations.pt.studySelectStructureHint}
               </div>
             )
           }
           tutorContent={
             <AiTutorPanel
-              key={selectedStructure?.id ?? 'no-selection'}
+              key={tutorStructure?.id ?? 'no-selection'}
               language={language}
-              structure={selectedStructure}
+              structure={tutorStructure}
               open
               embedded
               onClose={() => setStudyDockOpen(false)}
@@ -913,7 +1377,7 @@ export function App() {
         />
       )}
 
-      {quizStatus !== 'idle' && quizStatus !== 'review' && (
+      {appMode === 'whole_body' && quizStatus !== 'idle' && quizStatus !== 'review' && (
         <QuizPanel
           language={language}
           status={quizStatus}

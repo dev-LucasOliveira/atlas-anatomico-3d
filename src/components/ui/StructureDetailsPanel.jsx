@@ -47,7 +47,7 @@ export function StructureDetailsPanel({
   if (blocked || !structure) return null;
 
   const proseLang = 'pt';
-  const relatedItems = structure.connections.map((id) => catalogById[id]).filter(Boolean);
+  const relatedItems = (structure.connections ?? []).map((id) => catalogById[id]).filter(Boolean);
   const primaryName = structure.names[language];
   const showLatin = showLatinSubtitle && language !== 'la' && structure.names.la !== primaryName;
 
@@ -126,52 +126,54 @@ export function StructureDetailsPanel({
           )}
 
           {/* Barra compacta de ações em 1 linha (alvos de toque >= 42px) */}
-          <div className={`mb-3.5 grid gap-1.5 ${reviewMode ? 'grid-cols-1' : 'grid-cols-3'}`}>
-            <button
-              type="button"
-              onClick={onToggleIsolate}
-              className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
-                isIsolated
-                  ? 'bg-amber-400 text-zinc-950 hover:bg-amber-300'
-                  : 'border border-white/12 bg-white/[0.06] text-zinc-100 hover:bg-white/12'
-              }`}
-            >
-              <Focus className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{isIsolated ? 'Contexto' : 'Isolar'}</span>
-            </button>
-
-            {!reviewMode && (
+          {!structure.isSectionStructure && (
+            <div className={`mb-3.5 grid gap-1.5 ${reviewMode ? 'grid-cols-1' : 'grid-cols-3'}`}>
               <button
                 type="button"
-                onClick={onHideSelected}
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
-              >
-                <EyeOff className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{t.hideSelectedLabel}</span>
-              </button>
-            )}
-
-            {!reviewMode && (
-              <button
-                type="button"
-                onClick={explodeMode === 'selected' ? onRestoreExploded : onExplodeSelected}
+                onClick={onToggleIsolate}
                 className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
-                  explodeMode === 'selected'
-                    ? 'border border-amber-300/40 bg-amber-300/18 text-amber-100 hover:bg-amber-300/25'
-                    : 'border border-amber-300/25 bg-amber-300/8 text-amber-100 hover:border-amber-300/45 hover:bg-amber-300/14'
+                  isIsolated
+                    ? 'bg-amber-400 text-zinc-950 hover:bg-amber-300'
+                    : 'border border-white/12 bg-white/[0.06] text-zinc-100 hover:bg-white/12'
                 }`}
               >
-                {explodeMode === 'selected' ? (
-                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                ) : (
-                  <Expand className="h-3.5 w-3.5 shrink-0" />
-                )}
-                <span className="truncate">
-                  {explodeMode === 'selected' ? 'Desfazer' : 'Separar'}
-                </span>
+                <Focus className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{isIsolated ? 'Contexto' : 'Isolar'}</span>
               </button>
-            )}
-          </div>
+
+              {!reviewMode && (
+                <button
+                  type="button"
+                  onClick={onHideSelected}
+                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
+                >
+                  <EyeOff className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.hideSelectedLabel}</span>
+                </button>
+              )}
+
+              {!reviewMode && (
+                <button
+                  type="button"
+                  onClick={explodeMode === 'selected' ? onRestoreExploded : onExplodeSelected}
+                  className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                    explodeMode === 'selected'
+                      ? 'border border-amber-300/40 bg-amber-300/18 text-amber-100 hover:bg-amber-300/25'
+                      : 'border border-amber-300/25 bg-amber-300/8 text-amber-100 hover:border-amber-300/45 hover:bg-amber-300/14'
+                  }`}
+                >
+                  {explodeMode === 'selected' ? (
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Expand className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {explodeMode === 'selected' ? 'Desfazer' : 'Separar'}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
 
           {!reviewMode && explodeMode === 'selected' && (
             <div className="mb-3.5 grid grid-cols-2 gap-1.5">
