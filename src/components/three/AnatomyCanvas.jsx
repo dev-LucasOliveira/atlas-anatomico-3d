@@ -6,6 +6,7 @@ import { SYSTEM_GLB_PATHS } from '../../hooks/useAvailableGlbSystems';
 import { DEFAULT_CAMERA_POS, DEFAULT_CAMERA_TARGET } from '../../utils/camera';
 import { GlbLayerLoader } from './GlbLayerLoader';
 import { LandmarkPins } from './LandmarkPins';
+import { useExplodeFollow } from './useExplodeFollow';
 
 const CAMERA_TRANSITION_MS = 650;
 // Pausa entre eventos de scroll que separa um gesto do seguinte
@@ -299,22 +300,25 @@ function CameraRig({ command }) {
 }
 
 function FloatingLabel({ structure, activeLandmark, language, showLatinSubtitle }) {
+  const groupRef = useExplodeFollow(structure.id);
   const [x, y, z] = activeLandmark ? activeLandmark.position : structure.focusTarget;
   const primaryName = activeLandmark ? activeLandmark.names[language] : structure.names[language];
   const latinName = activeLandmark ? activeLandmark.names.la : structure.names.la;
   const showLatin = showLatinSubtitle && language !== 'la' && latinName !== primaryName;
 
   return (
-    <Html
-      position={[x, y + (activeLandmark ? 0.085 : 0.055), z]}
-      center
-      style={{ pointerEvents: 'none', transform: 'translate3d(0, -18px, 0)' }}
-    >
-      <div className="whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950/95 px-2.5 py-1.5 text-center shadow-xl">
-        <p className="text-xs font-medium text-zinc-100">{primaryName}</p>
-        {showLatin && <p className="text-[10px] italic text-zinc-400">{latinName}</p>}
-      </div>
-    </Html>
+    <group ref={groupRef}>
+      <Html
+        position={[x, y + (activeLandmark ? 0.085 : 0.055), z]}
+        center
+        style={{ pointerEvents: 'none', transform: 'translate3d(0, -18px, 0)' }}
+      >
+        <div className="whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950/95 px-2.5 py-1.5 text-center shadow-xl">
+          <p className="text-xs font-medium text-zinc-100">{primaryName}</p>
+          {showLatin && <p className="text-[10px] italic text-zinc-400">{latinName}</p>}
+        </div>
+      </Html>
+    </group>
   );
 }
 
@@ -413,6 +417,7 @@ export function AnatomyCanvas({
             activeLandmarkId={activeLandmarkId}
             language={language}
             onSelectLandmark={onSelectLandmark}
+            partId={selectedId}
           />
         )}
 

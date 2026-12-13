@@ -14,7 +14,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Superfície articular esférica que se encaixa no acetábulo do quadril formando a articulação coxofemoral.',
         en: 'Spherical articular head fitting into the pelvic acetabulum to form the hip joint.',
       },
-      rel: [0.14, 0.94, 0.56],
+      pos: [-0.0748, 0.8819, 0.0001],
+      dir: [0.34, 0.92, 0.2],
     },
     {
       id: 'femoral_neck',
@@ -23,7 +24,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponte óssea oblíqua que liga a cabeça à diáfise; região frequente de fraturas em idosos.',
         en: 'Oblique bony bridge connecting the head to the shaft; common site of hip fractures.',
       },
-      rel: [0.36, 0.89, 0.52],
+      pos: [-0.083, 0.8338, -0.0025],
+      dir: [0.42, -0.57, 0.7],
     },
     {
       id: 'greater_trochanter',
@@ -32,7 +34,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Proeminência lateral palpável onde se inserem os músculos glúteo médio, glúteo mínimo e piriforme.',
         en: 'Large lateral prominence serving as insertion for the gluteus medius, minimus, and piriformis.',
       },
-      rel: [0.86, 0.9, 0.46],
+      pos: [-0.1455, 0.8432, -0.0145],
+      dir: [-0.95, 0.3, -0.13],
     },
     {
       id: 'lesser_trochanter',
@@ -41,7 +44,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Pequena elevação póstero-medial logo abaixo do colo, local de inserção do músculo iliopsoas.',
         en: 'Posteromedial conical projection below the neck where the iliopsoas tendon inserts.',
       },
-      rel: [0.35, 0.81, 0.34],
+      pos: [-0.0898, 0.7873, -0.0257],
+      dir: [0.83, -0.46, -0.3],
     },
     {
       id: 'femoral_shaft',
@@ -50,7 +54,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Haste tubular longa e resistente, levemente arqueada anteriormente, com a linha áspera na face posterior.',
         en: 'Long tubular shaft bowed slightly anteriorly, featuring the linea aspera posteriorly.',
       },
-      rel: [0.52, 0.5, 0.55],
+      pos: [-0.1145, 0.6699, 0.0026],
+      dir: [-0.92, -0.1, 0.39],
     },
     {
       id: 'medial_condyle_femur',
@@ -59,7 +64,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Superfície articular distal medial que desliza sobre o platô tibial medial no joelho.',
         en: 'Distal medial articular knuckle articulating with the medial tibial plateau.',
       },
-      rel: [0.22, 0.04, 0.46],
+      pos: [-0.0515, 0.4347, -0.0472],
+      dir: [-0.11, -0.83, -0.55],
     },
     {
       id: 'lateral_condyle_femur',
@@ -68,7 +74,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Superfície articular distal lateral do fêmur, alinhada com a patela e o côndilo lateral da tíbia.',
         en: 'Distal lateral articular knuckle supporting weight transmission across the knee.',
       },
-      rel: [0.78, 0.04, 0.46],
+      pos: [-0.1002, 0.4402, -0.0473],
+      dir: [-0.02, -0.83, -0.55],
     },
     {
       id: 'patellar_surface',
@@ -77,7 +84,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Sulco liso anterior na extremidade distal por onde a patela desliza durante a flexão do joelho.',
         en: 'Smooth anterior distal groove guiding the patella during knee flexion and extension.',
       },
-      rel: [0.5, 0.05, 0.92],
+      pos: [-0.081, 0.4498, -0.0041],
+      dir: [0.14, -0.44, 0.89],
     },
   ],
 
@@ -89,7 +97,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Porção proximal hemisférica que se articula com a cavidade glenoidal da escápula.',
         en: 'Hemispherical proximal surface articulating with the glenoid cavity of the scapula.',
       },
-      rel: [0.18, 0.95, 0.55],
+      pos: [-0.171, 1.4011, -0.0157],
+      dir: [0, 1, 0.01],
     },
     {
       id: 'greater_tubercle',
@@ -98,7 +107,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Projeção lateral proximal onde se inserem os músculos supraespinal, infraespinal e redondo menor.',
         en: 'Lateral proximal prominence anchoring the supraspinatus, infraspinatus, and teres minor.',
       },
-      rel: [0.85, 0.93, 0.62],
+      pos: [-0.1925, 1.3979, -0.025],
+      dir: [-0.76, 0.59, 0.25],
     },
     {
       id: 'lesser_tubercle',
@@ -107,7 +117,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Proeminência anterior proximal onde se insere o músculo subescapular.',
         en: 'Anterior proximal tubercle providing insertion for the subscapularis muscle.',
       },
-      rel: [0.46, 0.89, 0.88],
+      pos: [-0.1671, 1.3846, -0.0035],
+      dir: [0, 0.32, 0.95],
     },
     {
       id: 'intertubercular_sulcus',
@@ -116,7 +127,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Canal entre os tubérculos maior e menor por onde passa o tendão da cabeça longa do bíceps.',
         en: 'Bicipital groove housing the tendon of the long head of the biceps brachii.',
       },
-      rel: [0.64, 0.88, 0.86],
+      pos: [-0.1819, 1.3832, -0.0119],
+      dir: [-0.68, 0.32, 0.66],
     },
     {
       id: 'deltoid_tuberosity',
@@ -125,7 +137,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Área rugosa em forma de "V" na face lateral média do úmero onde se insere o músculo deltoide.',
         en: 'Roughened V-shaped lateral area mid-shaft for attachment of the deltoid muscle.',
       },
-      rel: [0.82, 0.58, 0.6],
+      pos: [-0.2085, 1.2844, -0.034],
+      dir: [-1, 0.07, 0],
     },
     {
       id: 'medial_epicondyle_humerus',
@@ -134,7 +147,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Saliência medial palpável no cotovelo; origem comum dos músculos flexores do antebraço (atrás dele passa o nervo ulnar).',
         en: 'Prominent medial elbow bump serving as common flexor origin; ulnar nerve passes posteriorly.',
       },
-      rel: [0.12, 0.08, 0.45],
+      pos: [-0.1842, 1.1098, -0.0361],
+      dir: [1, -0.05, 0],
     },
     {
       id: 'lateral_epicondyle_humerus',
@@ -143,7 +157,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Saliência lateral distal que serve de origem para os músculos extensores do punho e dedos.',
         en: 'Lateral distal projection acting as common origin for forearm extensor muscles.',
       },
-      rel: [0.88, 0.09, 0.48],
+      pos: [-0.2487, 1.1129, -0.0439],
+      dir: [-1, -0.02, 0],
     },
     {
       id: 'trochlea_capitulum',
@@ -152,7 +167,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Superfícies articulares distais: a tróclea (medial, em polia) recebe a ulna e o capítulo (lateral) recebe a cabeça do rádio.',
         en: 'Distal articular surfaces: medial pulley-like trochlea for the ulna and lateral capitulum for the radius.',
       },
-      rel: [0.48, 0.03, 0.68],
+      pos: [-0.22, 1.099, -0.0276],
+      dir: [0, 0, 1],
     },
     {
       id: 'olecranon_fossa',
@@ -161,7 +177,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Depressão profunda na face posterior distal que acomoda o olécrano da ulna ao estender o cotovelo.',
         en: 'Deep posterior distal hollow receiving the ulnar olecranon during full elbow extension.',
       },
-      rel: [0.5, 0.08, 0.16],
+      pos: [-0.217, 1.1117, -0.0394],
+      dir: [0, 0, -1],
     },
   ],
 
@@ -173,7 +190,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Prolongamento lateral da espinha da escápula que forma o teto do ombro e se articula com a clavícula.',
         en: 'Lateral continuation of the scapular spine forming the summit of the shoulder.',
       },
-      rel: [0.92, 0.94, 0.65],
+      pos: [-0.1617, 1.415, -0.0473],
+      dir: [-0.01, 0.98, -0.19],
     },
     {
       id: 'coracoid_process',
@@ -182,7 +200,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Projeção anterior em gancho abaixo da clavícula; âncora do peitoral menor e cabeça curta do bíceps.',
         en: 'Hook-like anterior projection anchoring the pectoralis minor and short head of biceps.',
       },
-      rel: [0.78, 0.84, 0.92],
+      pos: [-0.1385, 1.3907, 0.0004],
+      dir: [-0.49, -0.39, 0.78],
     },
     {
       id: 'glenoid_cavity',
@@ -191,7 +210,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Fossa rasa em formato de pera no ângulo lateral que recebe a cabeça do úmero.',
         en: 'Shallow pear-shaped lateral socket articulating with the humeral head.',
       },
-      rel: [0.9, 0.68, 0.64],
+      pos: [-0.1454, 1.3746, -0.0366],
+      dir: [-0.86, 0.16, 0.48],
     },
     {
       id: 'scapular_spine',
@@ -200,7 +220,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Crista óssea transversal posterior que divide as fossas supraespinal e infraespinal.',
         en: 'Prominent posterior ridge separating the supraspinous and infraspinous fossae.',
       },
-      rel: [0.55, 0.78, 0.18],
+      pos: [-0.1131, 1.3877, -0.092],
+      dir: [-0.02, 0.88, -0.48],
     },
     {
       id: 'inferior_angle_scapula',
@@ -209,7 +230,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Vértice inferior da escápula, referência anatômica alinhada à 7ª costela/vértebra T7.',
         en: 'Lowest tip of the scapula, roughly aligned with the 7th rib and T7 vertebra.',
       },
-      rel: [0.18, 0.04, 0.45],
+      pos: [-0.0946, 1.2552, -0.1026],
+      dir: [0.08, -0.98, 0.2],
     },
   ],
 
@@ -221,7 +243,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponta medial arredondada que se articula com o manúbrio do esterno.',
         en: 'Rounded medial end articulating with the manubrium of the sternum.',
       },
-      rel: [0.08, 0.35, 0.75],
+      pos: [-0.0277, 1.4157, 0.0354],
+      dir: [-0.07, 0.96, -0.27],
     },
     {
       id: 'acromial_end_clavicle',
@@ -230,7 +253,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponta lateral achatada que se articula com o acrômio da escápula.',
         en: 'Flattened lateral end articulating with the acromion of the scapula.',
       },
-      rel: [0.94, 0.78, 0.35],
+      pos: [-0.1429, 1.4229, -0.0422],
+      dir: [-0.2, 0.9, -0.39],
     },
   ],
 
@@ -242,7 +266,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Platô articular medial proximal que recebe o côndilo medial do fêmur e o menisco medial.',
         en: 'Proximal medial articular plateau supporting the medial femoral condyle and meniscus.',
       },
-      rel: [0.22, 0.96, 0.52],
+      pos: [-0.0401, 0.4103, -0.0429],
+      dir: [0.91, -0.38, -0.17],
     },
     {
       id: 'lateral_condyle_tibia',
@@ -251,7 +276,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Platô articular lateral proximal; possui faceta póstero-inferior para a cabeça da fíbula.',
         en: 'Proximal lateral articular plateau featuring a facet for the fibular head.',
       },
-      rel: [0.82, 0.96, 0.52],
+      pos: [-0.1131, 0.4219, -0.0287],
+      dir: [-0.97, 0.24, 0.11],
     },
     {
       id: 'tibial_tuberosity',
@@ -260,7 +286,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Saliência anterior logo abaixo do joelho onde se fixa o ligamento patelar.',
         en: 'Anterior bony prominence below the knee serving as attachment for the patellar ligament.',
       },
-      rel: [0.5, 0.86, 0.92],
+      pos: [-0.0882, 0.398, 0.0044],
+      dir: [-0.2, 0.01, 0.98],
     },
     {
       id: 'anterior_border_tibia',
@@ -269,7 +296,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Borda subcutânea afiada ("canela") facilmente palpável ao longo da perna.',
         en: 'Sharp subcutaneous ridge ("shin") palpable along the front of the lower leg.',
       },
-      rel: [0.52, 0.52, 0.86],
+      pos: [-0.0854, 0.3175, -0.0011],
+      dir: [-0.22, -0.1, 0.97],
     },
     {
       id: 'medial_malleolus',
@@ -278,7 +306,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Proeminência interna do tornozelo que estabiliza o tálus medialmente.',
         en: 'Inner ankle prominence stabilizing the talus medially.',
       },
-      rel: [0.18, 0.04, 0.52],
+      pos: [-0.046, 0.0896, -0.0372],
+      dir: [0.94, 0.24, 0.22],
     },
   ],
 
@@ -290,7 +319,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Extremidade proximal palpável lateralmente no joelho; próxima ao nervo fibular comum.',
         en: 'Proximal lateral knee landmark closely related to the common fibular nerve.',
       },
-      rel: [0.55, 0.95, 0.5],
+      pos: [-0.1245, 0.3988, -0.0402],
+      dir: [-0.98, -0.16, -0.09],
     },
     {
       id: 'lateral_malleolus',
@@ -299,7 +329,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Extremidade distal proeminente na face externa do tornozelo.',
         en: 'Distal prominence forming the outer ankle landmark.',
       },
-      rel: [0.75, 0.04, 0.5],
+      pos: [-0.1083, 0.069, -0.0496],
+      dir: [-0.99, -0.02, 0.16],
     },
   ],
 
@@ -311,7 +342,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Disco articular proximal que gira contra a ulna e o capítulo do úmero na pronação/supinação.',
         en: 'Proximal disc rotating against the ulna and humeral capitulum during forearm rotation.',
       },
-      rel: [0.5, 0.96, 0.5],
+      pos: [-0.2289, 1.0827, -0.0308],
+      dir: [0.96, -0.27, -0.12],
     },
     {
       id: 'radial_tuberosity',
@@ -320,7 +352,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Saliência medial abaixo do colo do rádio onde se insere o músculo bíceps braquial.',
         en: 'Medial prominence distal to the radial neck receiving the biceps brachii tendon.',
       },
-      rel: [0.28, 0.85, 0.65],
+      pos: [-0.2432, 1.0617, -0.0116],
+      dir: [-0.49, 0.35, 0.8],
     },
     {
       id: 'radial_styloid',
@@ -329,7 +362,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponta distal lateral do rádio no punho, referência na tabaqueira anatômica.',
         en: 'Lateral distal tip at the wrist forming the lateral wall of the anatomical snuffbox.',
       },
-      rel: [0.82, 0.04, 0.55],
+      pos: [-0.2857, 0.8568, 0.0164],
+      dir: [-0.37, -0.88, 0.28],
     },
   ],
 
@@ -341,7 +375,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponta posterior proeminente do cotovelo onde se insere o músculo tríceps braquial.',
         en: 'Prominent posterior elbow point where the triceps brachii inserts.',
       },
-      rel: [0.5, 0.96, 0.2],
+      pos: [-0.2147, 1.105, -0.0553],
+      dir: [0.18, 0.62, -0.76],
     },
     {
       id: 'trochlear_notch',
@@ -350,7 +385,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Cavidade em forma de chave inglesa que abraça a tróclea do úmero no cotovelo.',
         en: 'Wrench-shaped articular notch clasping the humeral trochlea.',
       },
-      rel: [0.5, 0.9, 0.82],
+      pos: [-0.2175, 1.0915, -0.0415],
+      dir: [0.08, 0.65, 0.75],
     },
     {
       id: 'ulnar_styloid',
@@ -359,7 +395,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Pequena projeção distal medial palpável no lado do dedo mínimo no punho.',
         en: 'Small medial distal projection palpable on the pinky side of the wrist.',
       },
-      rel: [0.3, 0.04, 0.45],
+      pos: [-0.2435, 0.8561, 0.0117],
+      dir: [0.64, -0.68, -0.35],
     },
   ],
 
@@ -371,7 +408,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Borda superior arqueada da asa do ílio, facilmente palpável na cintura.',
         en: 'Curved superior border of the ilium palpable along the waist.',
       },
-      rel: [0.55, 0.96, 0.45],
+      pos: [-0.1248, 0.9987, 0.0062],
+      dir: [-0.24, 0.89, 0.38],
     },
     {
       id: 'asis',
@@ -380,7 +418,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponto ósseo anterior palpável onde se originam o ligamento inguinal e o músculo sartório.',
         en: 'Key anterior pelvic landmark anchoring the inguinal ligament and sartorius.',
       },
-      rel: [0.85, 0.78, 0.92],
+      pos: [-0.1206, 0.945, 0.0559],
+      dir: [-0.46, 0.05, 0.88],
     },
     {
       id: 'acetabulum',
@@ -389,7 +428,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Cavidade hemisférica profunda formada pela união do ílio, ísquio e púbis para receber a cabeça do fêmur.',
         en: 'Deep cup-shaped socket formed by ilium, ischium, and pubis holding the femoral head.',
       },
-      rel: [0.76, 0.42, 0.56],
+      pos: [-0.0574, 0.871, -0.015],
+      dir: [-0.85, -0.35, 0.4],
     },
     {
       id: 'ischial_tuberosity',
@@ -398,7 +438,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Massa óssea póstero-inferior que sustenta o peso ao sentar e origina os músculos isquiotibiais.',
         en: 'Weight-bearing sitting bone and origin of the hamstring muscles.',
       },
-      rel: [0.45, 0.06, 0.22],
+      pos: [-0.0678, 0.8151, -0.0474],
+      dir: [-0.83, -0.41, -0.37],
     },
     {
       id: 'pubic_body',
@@ -407,7 +448,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Região ântero-medial que se une ao lado oposto através da sínfise púbica.',
         en: 'Anteromedial pelvic segment meeting the contralateral pubis at the pubic symphysis.',
       },
-      rel: [0.08, 0.24, 0.88],
+      pos: [-0.0506, 0.8761, 0.021],
+      dir: [0.57, 0.72, 0.39],
     },
   ],
 
@@ -419,7 +461,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Porção póstero-superior que se articula com o osso temporal na ATM.',
         en: 'Posterosuperior projection forming the temporomandibular joint (TMJ).',
       },
-      rel: [0.9, 0.94, 0.16],
+      pos: [-0.0429, 1.5786, 0.0062],
+      dir: [-0.29, 0.96, -0.06],
     },
     {
       id: 'coronoid_process_mandible',
@@ -428,7 +471,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Lâmina triangular anterior ao côndilo onde se insere o músculo temporal.',
         en: 'Anterior triangular projection where the temporalis muscle attaches.',
       },
-      rel: [0.85, 0.9, 0.44],
+      pos: [-0.0429, 1.5673, 0.0452],
+      dir: [-0.84, 0.55, -0.02],
     },
     {
       id: 'mandibular_angle',
@@ -437,7 +481,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Transição entre o ramo e o corpo da mandíbula, inserção do músculo masseter.',
         en: 'Junction of ramus and body serving as masseter attachment.',
       },
-      rel: [0.88, 0.32, 0.28],
+      pos: [-0.038, 1.5243, 0.0139],
+      dir: [0.05, -0.61, -0.79],
     },
     {
       id: 'mental_protuberance',
@@ -446,7 +491,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Elevação mediana inferior anterior que forma o contorno do queixo.',
         en: 'Anterior median elevation forming the prominence of the chin.',
       },
-      rel: [0.5, 0.08, 0.95],
+      pos: [-0.0013, 1.5049, 0.0819],
+      dir: [-0.04, -0.04, 1],
     },
   ],
 
@@ -458,7 +504,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Canal ósseo que conduz o som da orelha externa até a membrana timpânica.',
         en: 'Bony ear canal conducting sound waves toward the tympanic membrane.',
       },
-      rel: [0.82, 0.45, 0.52],
+      pos: [-0.0542, 1.5725, -0.008],
+      dir: [-0.74, 0.11, 0.67],
     },
     {
       id: 'mastoid_process',
@@ -467,7 +514,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Proeminência cônica atrás da orelha onde se insere o músculo esternocleidomastóideo.',
         en: 'Conical bony prominence behind the ear anchoring the sternocleidomastoid.',
       },
-      rel: [0.78, 0.16, 0.3],
+      pos: [-0.0612, 1.5668, -0.0191],
+      dir: [-0.85, -0.52, 0.11],
     },
     {
       id: 'zygomatic_process_temporal',
@@ -476,7 +524,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Ponte anterior que se une ao osso zigomático formando o arco zigomático.',
         en: 'Anterior bridge joining the zygomatic bone to form the zygomatic arch.',
       },
-      rel: [0.9, 0.55, 0.88],
+      pos: [-0.055, 1.5793, 0.0448],
+      dir: [-0.6, 0, 0.8],
     },
   ],
 
@@ -488,7 +537,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Área lisa mediana entre os arcos superciliares acima da raiz do nariz.',
         en: 'Smooth midline region between the superciliary arches above the nasal bridge.',
       },
-      rel: [0.5, 0.22, 0.96],
+      pos: [0, 1.6127, 0.0854],
+      dir: [0.07, -0.38, 0.92],
     },
     {
       id: 'supraorbital_margin',
@@ -497,7 +547,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Borda superior protetora da órbita ocular com a incisura/forame supraorbital.',
         en: 'Upper protective rim of the eye orbit containing the supraorbital notch.',
       },
-      rel: [0.28, 0.16, 0.92],
+      pos: [-0.0243, 1.6175, 0.0823],
+      dir: [-0.34, -0.61, 0.72],
     },
     {
       id: 'frontal_eminence',
@@ -506,7 +557,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Elevação arredondada da testa acima de cada arco superciliar.',
         en: 'Rounded prominence of the forehead above each brow ridge.',
       },
-      rel: [0.3, 0.65, 0.85],
+      pos: [-0.0342, 1.6454, 0.0786],
+      dir: [-0.45, 0, 0.89],
     },
   ],
 
@@ -518,7 +570,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Saliência mediana na nuca onde se fixa o ligamento nucal e o músculo trapézio.',
         en: 'Midline posterior skull bump anchoring the nuchal ligament and trapezius.',
       },
-      rel: [0.5, 0.45, 0.08],
+      pos: [0, 1.573, -0.084],
+      dir: [0, -0.75, -0.66],
     },
     {
       id: 'foramen_magnum',
@@ -527,7 +580,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Grande abertura na base do crânio por onde o tronco encefálico continua como medula espinal.',
         en: 'Large cranial base opening transmitting the spinal cord and vertebral arteries.',
       },
-      rel: [0.5, 0.1, 0.46],
+      pos: [0.0146, 1.5551, -0.0334],
+      dir: [0, -1, 0],
     },
   ],
 
@@ -539,7 +593,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Depressão mediana no topo do manúbrio, referência palpável na base anterior do pescoço.',
         en: 'Midline U-shaped dip at the top of the manubrium at the base of the neck.',
       },
-      rel: [0.5, 0.92, 0.78],
+      pos: [-0.0028, 1.3998, 0.0459],
+      dir: [0.05, 1, -0.02],
     },
     {
       id: 'sternal_angle',
@@ -548,7 +603,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Junção entre manúbrio e corpo do esterno, alinhada à 2ª costela e à bifurcação da traqueia.',
         en: 'Manubriosternal junction aligned with the 2nd rib and tracheal bifurcation.',
       },
-      rel: [0.5, 0.06, 0.82],
+      pos: [0.0006, 1.3589, 0.0838],
+      dir: [-0.02, 0.44, 0.9],
     },
   ],
 
@@ -560,7 +616,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Substitui o corpo vertebral em C1 e possui fóvea articular para o dente do áxis (C2).',
         en: 'Replaces the vertebral body at C1 and articulates with the dens of C2.',
       },
-      rel: [0.5, 0.5, 0.92],
+      pos: [0.0042, 1.5473, -0.0004],
+      dir: [0.24, 0.42, 0.88],
     },
     {
       id: 'transverse_process_atlas',
@@ -569,7 +626,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Projeção lateral longa atravessada pelo forame transversário (artéria vertebral).',
         en: 'Wide lateral wing pierced by the transverse foramen for the vertebral artery.',
       },
-      rel: [0.08, 0.5, 0.48],
+      pos: [-0.043, 1.5408, -0.0156],
+      dir: [-0.92, 0.09, -0.39],
     },
   ],
 
@@ -581,7 +639,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Pivô vertical superior que permite a rotação da cabeça ("movimento de não").',
         en: 'Vertical peg-like pivot around which C1 and the skull rotate.',
       },
-      rel: [0.5, 0.9, 0.68],
+      pos: [-0.0008, 1.5481, -0.0042],
+      dir: [-0.03, 0.56, 0.83],
     },
     {
       id: 'spinous_process_axis',
@@ -590,7 +649,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Projeção posterior robusta e bifurcada de C2 para inserção de músculos suboccipitais.',
         en: 'Stout posterior bifid projection anchoring deep neck muscles.',
       },
-      rel: [0.5, 0.25, 0.08],
+      pos: [-0.0007, 1.5112, -0.0524],
+      dir: [0.01, 0.02, -1],
     },
   ],
 
@@ -602,7 +662,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Borda ântero-superior saliente de S1 que delimita a abertura superior da pelve.',
         en: 'Projecting anterosuperior edge of S1 marking the posterior pelvic brim.',
       },
-      rel: [0.5, 0.92, 0.82],
+      pos: [0, 0.9459, -0.0041],
+      dir: [0, -0.25, 0.97],
     },
     {
       id: 'anterior_sacral_foramina',
@@ -611,7 +672,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Pares de aberturas pélvicas por onde emergem os ramos anteriores dos nervos espinais sacrais.',
         en: 'Paired pelvic openings transmitting anterior rami of sacral spinal nerves.',
       },
-      rel: [0.35, 0.55, 0.65],
+      pos: [-0.0337, 0.9139, -0.0593],
+      dir: [0.46, -0.78, 0.42],
     },
     {
       id: 'median_sacral_crest',
@@ -620,7 +682,8 @@ export const BONE_LANDMARKS_BY_BASE_NAME = {
         pt: 'Linha posterior formada pela fusão dos processos espinhosos das vértebras sacrais.',
         en: 'Posterior midline ridge formed by fused sacral spinous processes.',
       },
-      rel: [0.5, 0.5, 0.15],
+      pos: [0, 0.9351, -0.0779],
+      dir: [-0.07, 0.55, -0.83],
     },
   ],
 };
@@ -648,6 +711,19 @@ export function getLandmarksForStructure(structure) {
   const dz = max[2] - min[2];
 
   return definitions.map((def, idx) => {
+    // Ponto medido na superfície do modelo, gravado para o lado direito (.r, -X);
+    // o lado esquerdo é o mesmo modelo espelhado em X.
+    if (def.pos) {
+      const mirror = isLeft ? -1 : 1;
+      return {
+        ...def,
+        index: idx + 1,
+        position: [def.pos[0] * mirror, def.pos[1], def.pos[2]],
+        dir: [def.dir[0] * mirror, def.dir[1], def.dir[2]],
+      };
+    }
+
+    // Ossos ainda sem ponto medido: estimativa por fração da caixa envolvente.
     const [m2l, b2t, p2a] = def.rel;
     // Para ossos direitos (.r, em -X), o lado medial fica em max[0] e o lateral em min[0].
     // Para ossos esquerdos (.l, em +X), o lado medial fica em min[0] e o lateral em max[0].
