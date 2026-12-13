@@ -24,6 +24,14 @@
   touch-action: none;
 }
 
+.canvas-touch-area canvas {
+  cursor: grab;
+}
+
+.canvas-touch-area canvas:active {
+  cursor: grabbing;
+}
+
 /* Barra de rolagem discreta */
 .custom-scrollbar::-webkit-scrollbar {
   width: 5px;
