@@ -1,4 +1,4 @@
-# Morfos 3D — Atlas Anatômico 3D
+# Morfos 3D 
 
 Visualizador web interativo de anatomia humana em 3D voltado para estudantes de medicina, docentes e profissionais de saúde, com suporte a desktop, tablet e celular.
 
