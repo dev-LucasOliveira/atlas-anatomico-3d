@@ -1,10 +1,22 @@
 export const LAB_REGIONS = [
-  { id: 'all', label: 'Todos' },
-  { id: 'head_neck', label: 'Cabeça & Pescoço' },
-  { id: 'neuro', label: 'Neuro' },
-  { id: 'thorax_heart', label: 'Tórax & Coração' },
-  { id: 'abdomen_pelvis', label: 'Abdome & Pelve' },
-  { id: 'limbs', label: 'Membros' },
+  { id: 'all', label: 'Todos', labels: { pt: 'Todos', en: 'All', la: 'Omnia' } },
+  {
+    id: 'head_neck',
+    label: 'Cabeça & Pescoço',
+    labels: { pt: 'Cabeça & Pescoço', en: 'Head & Neck', la: 'Caput et Collum' },
+  },
+  { id: 'neuro', label: 'Neuro', labels: { pt: 'Neuro', en: 'Neuro', la: 'Neuro' } },
+  {
+    id: 'thorax_heart',
+    label: 'Tórax & Coração',
+    labels: { pt: 'Tórax & Coração', en: 'Thorax & Heart', la: 'Thorax et Cor' },
+  },
+  {
+    id: 'abdomen_pelvis',
+    label: 'Abdome & Pelve',
+    labels: { pt: 'Abdome & Pelve', en: 'Abdomen & Pelvis', la: 'Abdomen et Pelvis' },
+  },
+  { id: 'limbs', label: 'Membros', labels: { pt: 'Membros', en: 'Limbs', la: 'Membra' } },
 ];
 
 export const LAB_SPECIMENS = [
@@ -15,11 +27,19 @@ export const LAB_SPECIMENS = [
       en: 'Head & Nasal Cavity (Sagittal)',
       la: 'Caput et Cavitas Nasi (Sectio Sagittalis)',
     },
-    subtitle: 'Seios paranasais, conchas nasais, faringe, palato e encéfalo em corte mediano.',
+    subtitle: {
+      pt: 'Seios paranasais, conchas nasais, faringe, palato e encéfalo em corte mediano.',
+      en: 'Paranasal sinuses, nasal conchae, pharynx, palate, and encephalon in midsagittal section.',
+      la: 'Sinus paranasales, conchae nasales, pharynx, palatum et encephalon in sectione mediana.',
+    },
     region: 'head_neck',
-    type: 'Corte Sagital',
+    type: {
+      pt: 'Corte Sagital',
+      en: 'Sagittal Section',
+      la: 'Sectio Sagittalis',
+    },
     modelPath: '/models/sections/head-sagittal.glb',
-    thumbnail: null,
+    thumbnail: '/thumbnails/head-sagittal.webp',
     tags: [
       'cabeça',
       'pescoço',
@@ -212,11 +232,19 @@ export const LAB_SPECIMENS = [
       en: 'Vascular Brain (Midsagittal)',
       la: 'Encephalon Vasculare (Sectio Mediana)',
     },
-    subtitle: 'Irrigação arterial medial, corpo caloso, ventrículos, tronco encefálico e cerebelo.',
+    subtitle: {
+      pt: 'Irrigação arterial medial, corpo caloso, ventrículos, tronco encefálico e cerebelo.',
+      en: 'Medial arterial supply, corpus callosum, ventricles, brainstem, and cerebellum.',
+      la: 'Irrigatio arterialis medialis, corpus callosum, ventriculi, truncus encephali et cerebellum.',
+    },
     region: 'neuro',
-    type: 'Vascular',
+    type: {
+      pt: 'Corte Mediano Vascular',
+      en: 'Vascular Midsagittal',
+      la: 'Sectio Mediana Vascularis',
+    },
     modelPath: '/models/sections/brain-midsagittal.glb',
-    thumbnail: null,
+    thumbnail: '/thumbnails/brain-midsagittal.webp',
     tags: [
       'neuro',
       'neuroanatomia',
@@ -348,7 +376,7 @@ export const LAB_SPECIMENS = [
   },
 ];
 
-const REGION_LABEL_MAP = Object.fromEntries(LAB_REGIONS.map((r) => [r.id, r.label]));
+const REGION_MAP = Object.fromEntries(LAB_REGIONS.map((r) => [r.id, r]));
 
 const LAB_REGION_TO_CATALOG_SYSTEM = {
   neuro: 'nervous',
@@ -373,14 +401,28 @@ export function normalizeLabSearchText(text) {
     .toLowerCase();
 }
 
-export function getLabRegionLabel(regionId) {
-  return REGION_LABEL_MAP[regionId] ?? regionId ?? '';
+export function getLabRegionLabel(regionId, language = 'pt') {
+  const region = REGION_MAP[regionId];
+  if (!region) return regionId ?? '';
+  return region.labels?.[language] ?? region.labels?.pt ?? region.label ?? '';
 }
 
 export function getSpecimenTitle(specimen, language = 'pt') {
   if (!specimen) return '';
   if (typeof specimen.title === 'string') return specimen.title;
   return specimen.title?.[language] ?? specimen.title?.pt ?? '';
+}
+
+export function getSpecimenSubtitle(specimen, language = 'pt') {
+  if (!specimen?.subtitle) return '';
+  if (typeof specimen.subtitle === 'string') return specimen.subtitle;
+  return specimen.subtitle?.[language] ?? specimen.subtitle?.pt ?? '';
+}
+
+export function getSpecimenType(specimen, language = 'pt') {
+  if (!specimen?.type) return '';
+  if (typeof specimen.type === 'string') return specimen.type;
+  return specimen.type?.[language] ?? specimen.type?.pt ?? '';
 }
 
 export function getLabSpecimenById(id) {
@@ -409,19 +451,25 @@ export function labSpecimenToCatalogEntry(specimen) {
       ? { pt: specimen.title, en: specimen.title, la: specimen.title }
       : specimen.title;
   const pinNames = (specimen.pins ?? []).map((p) => p.names?.pt).filter(Boolean).join(', ');
-  const summaryText = specimen.subtitle
-    ? `${specimen.subtitle}${pinNames ? ` Estruturas mapeadas: ${pinNames}.` : ''}`
+  const subtitlePt = getSpecimenSubtitle(specimen, 'pt');
+  const subtitleEn = getSpecimenSubtitle(specimen, 'en');
+  const subtitleLa = getSpecimenSubtitle(specimen, 'la');
+  const summaryPt = subtitlePt
+    ? `${subtitlePt}${pinNames ? ` Estruturas mapeadas: ${pinNames}.` : ''}`
     : pinNames;
+  const typePt = getSpecimenType(specimen, 'pt');
+  const typeEn = getSpecimenType(specimen, 'en');
+  const typeLa = getSpecimenType(specimen, 'la');
   return {
     id: `lab-specimen:${specimen.id}`,
     system: LAB_REGION_TO_CATALOG_SYSTEM[specimen.region] ?? 'organs',
     region: LAB_REGION_TO_CATALOG_REGION[specimen.region] ?? 'head',
     names: titleObj,
-    summary: { pt: summaryText, en: summaryText, la: summaryText },
+    summary: { pt: summaryPt, en: subtitleEn || summaryPt, la: subtitleLa || summaryPt },
     functionText: {
-      pt: `Peça anatômica de laboratório (${specimen.type}) da região ${getLabRegionLabel(specimen.region)}.`,
-      en: `Laboratory anatomical specimen (${specimen.type}).`,
-      la: `Specimen anatomicum (${specimen.type}).`,
+      pt: `Peça anatômica de laboratório (${typePt}) da região ${getLabRegionLabel(specimen.region, 'pt')}.`,
+      en: `Laboratory anatomical specimen (${typeEn}) — ${getLabRegionLabel(specimen.region, 'en')}.`,
+      la: `Specimen anatomicum (${typeLa}).`,
     },
     connections: [],
     isSectionStructure: true,
@@ -444,13 +492,25 @@ export function searchLabSpecimens(specimens = LAB_SPECIMENS, { query = '', regi
           ? [specimen.title]
           : [specimen.title?.pt, specimen.title?.en, specimen.title?.la];
 
+      const subtitleFields =
+        typeof specimen.subtitle === 'string'
+          ? [specimen.subtitle]
+          : [specimen.subtitle?.pt, specimen.subtitle?.en, specimen.subtitle?.la];
+
+      const typeFields =
+        typeof specimen.type === 'string'
+          ? [specimen.type]
+          : [specimen.type?.pt, specimen.type?.en, specimen.type?.la];
+
       const specimenHaystack = normalizeLabSearchText(
         [
           ...titleFields,
-          specimen.subtitle,
-          specimen.type,
+          ...subtitleFields,
+          ...typeFields,
           specimen.region,
-          getLabRegionLabel(specimen.region),
+          getLabRegionLabel(specimen.region, 'pt'),
+          getLabRegionLabel(specimen.region, 'en'),
+          getLabRegionLabel(specimen.region, 'la'),
           ...(specimen.tags ?? []),
         ].join(' '),
       );

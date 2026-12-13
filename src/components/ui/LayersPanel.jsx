@@ -48,11 +48,11 @@ export function LayersPanel({
             <button
               type="button"
               onClick={onResetLayers}
-              title="Unir todos os sistemas"
+              title="Mostrar todos os sistemas"
               className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:bg-white/8 hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Unir todos</span>
+              <span>Todos</span>
             </button>
             <button
               type="button"

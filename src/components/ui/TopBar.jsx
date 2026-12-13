@@ -1,4 +1,4 @@
-import { Globe, Info, Layers, Microscope, Search, User, X } from 'lucide-react';
+import { Check, Info, Layers, Microscope, Search, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -49,6 +49,7 @@ export function TopBar({
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
   const activeOptionRef = useRef(null);
+  const langMenuRef = useRef(null);
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   const results = useMemo(() => {
@@ -70,6 +71,24 @@ export function TopBar({
   useEffect(() => {
     activeOptionRef.current?.scrollIntoView({ block: 'nearest' });
   }, [highlightedIndex, listOpen]);
+
+  useEffect(() => {
+    if (!langMenuOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(event.target)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setLangMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [langMenuOpen]);
 
   const handleSearchKeyDown = (event) => {
     // Não interfere na composição de texto (IME / acentos)
@@ -109,17 +128,17 @@ export function TopBar({
     <div
       role="tablist"
       aria-label="Modo de visualização"
-      className="pointer-events-auto inline-flex h-10 shrink-0 items-center gap-0.5 rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-lg"
+      className="pointer-events-auto inline-flex h-9 shrink-0 items-center gap-0.5 rounded-full border border-white/12 bg-zinc-900/95 p-0.5 shadow-lg"
     >
       <button
         type="button"
         role="tab"
         aria-selected={isWholeBody}
         onClick={() => onChangeAppMode('whole_body')}
-        className={`flex h-full items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition sm:px-3 ${
+        className={`flex h-full items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition sm:px-3 ${
           isWholeBody
-            ? 'bg-white text-zinc-950 shadow-sm'
-            : 'text-zinc-300 hover:bg-white/8 hover:text-white'
+            ? 'border-white/15 bg-white/12 text-white'
+            : 'border-transparent text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
         }`}
       >
         <User className="h-3.5 w-3.5 shrink-0" />
@@ -130,10 +149,10 @@ export function TopBar({
         role="tab"
         aria-selected={!isWholeBody}
         onClick={() => onChangeAppMode('lab')}
-        className={`flex h-full items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition sm:px-3 ${
+        className={`flex h-full items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition sm:px-3 ${
           !isWholeBody
-            ? 'bg-amber-300 text-zinc-950 shadow-sm'
-            : 'text-zinc-300 hover:bg-white/8 hover:text-white'
+            ? 'border-white/15 bg-white/12 text-white'
+            : 'border-transparent text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
         }`}
       >
         <Microscope className="h-3.5 w-3.5 shrink-0" />
@@ -146,8 +165,8 @@ export function TopBar({
 
   const searchBox = isWholeBody ? (
     <div className="pointer-events-auto relative min-w-0 flex-1 md:w-full">
-      <div className="flex h-10 items-center gap-2 rounded-full border border-white/12 bg-zinc-900/95 px-3.5 shadow-lg transition focus-within:border-white/30 focus-within:bg-zinc-900">
-        <Search className="h-4 w-4 shrink-0 text-zinc-400" />
+      <div className="flex h-9 items-center gap-2 rounded-full border border-white/12 bg-zinc-900/95 px-3 shadow-lg transition focus-within:border-white/30 focus-within:bg-zinc-900">
+        <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
         <input
           ref={inputRef}
           type="text"
@@ -171,16 +190,16 @@ export function TopBar({
             listOpen && results.length > 0 ? `search-option-${highlightedIndex}` : undefined
           }
           placeholder={t.searchPlaceholder}
-          className="w-full bg-transparent text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-sm"
+          className="w-full bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none sm:text-xs"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
             aria-label={t.clearSelection}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-zinc-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
@@ -239,7 +258,7 @@ export function TopBar({
   );
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-2 px-3 pb-1 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4 sm:pt-3.5">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 px-3 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:pt-2.5">
       {/* Linha 1: Alternância Corpo Inteiro / Laboratório + Busca (desktop) + Idioma + Info */}
       <div className="flex flex-wrap items-center justify-between gap-2 md:grid md:grid-cols-[1fr_minmax(0,26rem)_1fr] md:items-center">
         <div className="flex items-center justify-start">{modeSwitcher}</div>
@@ -247,93 +266,91 @@ export function TopBar({
         {/* Busca no desktop (no centro) */}
         <div className="hidden md:block">{searchBox}</div>
 
-        {/* Direita: seletor de idioma (compacto no celular, completo no tablet/desktop) + info */}
+        {/* Direita: seletor minimalista de idioma (somente texto) + info */}
         <div className="pointer-events-auto relative flex shrink-0 items-center justify-end gap-1.5">
-          {/* Mobile: botão compacto de idioma com popover */}
-          <div className="relative sm:hidden">
+          <div ref={langMenuRef} className="relative">
             <button
               type="button"
               onClick={() => setLangMenuOpen((prev) => !prev)}
               aria-expanded={langMenuOpen}
+              aria-haspopup="menu"
               aria-label={t.languageNames[language]}
-              className="flex h-10 items-center gap-1.5 rounded-full border border-white/12 bg-zinc-900/95 px-3 text-xs font-semibold uppercase text-zinc-100 shadow-lg transition hover:border-white/25"
+              className={`flex h-9 items-center gap-1 rounded-full border px-3 text-xs font-semibold uppercase tracking-wide shadow-lg transition ${
+                langMenuOpen
+                  ? 'border-white/20 bg-white/12 text-white'
+                  : 'border-white/12 bg-zinc-900/95 text-zinc-200 hover:border-white/25 hover:text-white'
+              }`}
             >
-              <Globe className="h-3.5 w-3.5 text-zinc-400" />
               <span>{language}</span>
+              <span aria-hidden="true" className="text-[10px] leading-none text-zinc-400">
+                ▾
+              </span>
             </button>
 
             {langMenuOpen && (
-              <div className="absolute right-0 top-full z-40 mt-2 flex flex-col gap-1 rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl">
-                <div className="flex items-center gap-1">
-                  {['pt', 'en', 'la'].map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => {
-                        onChangeLanguage(lang);
-                        setLangMenuOpen(false);
-                      }}
-                      className={`min-h-[36px] min-w-[40px] rounded-xl px-2.5 text-xs font-semibold uppercase transition ${
-                        language === lang
-                          ? 'bg-white text-zinc-950'
-                          : 'text-zinc-300 hover:bg-white/10'
-                      }`}
-                    >
-                      {lang}
-                    </button>
-                  ))}
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl"
+              >
+                <div className="flex flex-col gap-0.5">
+                  {[
+                    { code: 'pt', label: 'Português (PT)' },
+                    { code: 'en', label: 'English (EN)' },
+                    { code: 'la', label: 'Latim (LA)' },
+                  ].map(({ code, label }) => {
+                    const isSelected = language === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        onClick={() => {
+                          onChangeLanguage(code);
+                          setLangMenuOpen(false);
+                        }}
+                        className={`flex min-h-[34px] w-full items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                          isSelected
+                            ? 'border-white/15 bg-white/12 text-white'
+                            : 'border-transparent text-zinc-300 hover:bg-white/6 hover:text-white'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" />}
+                      </button>
+                    );
+                  })}
                 </div>
+
                 {language !== 'la' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleLatinSubtitle();
-                      setLangMenuOpen(false);
-                    }}
-                    className={`min-h-[34px] rounded-xl px-2.5 text-[11px] font-medium transition ${
-                      showLatinSubtitle
-                        ? 'bg-white/12 text-zinc-100'
-                        : 'text-zinc-400 hover:bg-white/8'
-                    }`}
-                  >
-                    +LA · {t.showLatinSublabel}
-                  </button>
+                  <>
+                    <div className="my-1.5 border-t border-white/10" />
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={showLatinSubtitle}
+                      onClick={onToggleLatinSubtitle}
+                      className="flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs text-zinc-300 transition hover:bg-white/6 hover:text-white"
+                    >
+                      <span>{t.showLatinSublabel}</span>
+                      <span
+                        aria-hidden="true"
+                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
+                          showLatinSubtitle
+                            ? 'border-white/25 bg-white/25'
+                            : 'border-white/12 bg-white/6'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
+                            showLatinSubtitle ? 'translate-x-3.5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  </>
                 )}
               </div>
-            )}
-          </div>
-
-          {/* Tablet e Desktop: seletor segmentado completo alinhado à direita */}
-          <div className="hidden h-10 items-center gap-0.5 rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-lg sm:flex">
-            <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-zinc-400" />
-            {['pt', 'en', 'la'].map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => onChangeLanguage(lang)}
-                className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold uppercase transition ${
-                  language === lang
-                    ? 'bg-white text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-100'
-                }`}
-                title={t.languageNames[lang]}
-              >
-                {lang}
-              </button>
-            ))}
-            {language !== 'la' && (
-              <button
-                type="button"
-                onClick={onToggleLatinSubtitle}
-                title={t.showLatinSublabel}
-                className={`rounded-full px-2 py-1.5 text-[10px] font-medium transition ${
-                  showLatinSubtitle
-                    ? 'bg-white/12 text-zinc-100'
-                    : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                +LA
-              </button>
             )}
           </div>
 
@@ -342,7 +359,7 @@ export function TopBar({
             onClick={onOpenInfo}
             title={t.infoModalTitle}
             aria-label={t.infoModalTitle}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-zinc-900/95 text-zinc-300 shadow-lg transition hover:border-white/25 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-zinc-900/95 text-zinc-300 shadow-lg transition hover:border-white/25 hover:text-white"
           >
             <Info className="h-4 w-4" />
           </button>
@@ -355,7 +372,7 @@ export function TopBar({
       {/* Linha 2: 5 Seções anatômicas (apenas Corpo Inteiro) */}
       {isWholeBody && (
         <div className="flex justify-center">
-          <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-lg">
+          <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-0.5 shadow-lg">
             {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
               const isSelected = activeSection === id;
               const isMissing = anyGlbLoaded && requiredGlb && !availableGlbs[requiredGlb];
@@ -364,7 +381,7 @@ export function TopBar({
                   key={id}
                   type="button"
                   onClick={() => onSelectSection(id)}
-                  className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 ${
+                  className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition sm:px-3 ${
                     isSelected
                       ? 'bg-white text-zinc-950 shadow-sm'
                       : isMissing
@@ -389,16 +406,16 @@ export function TopBar({
                   onClick={onToggleLayersPanel}
                   aria-pressed={layersPanelOpen}
                   title="Combinar múltiplos sistemas e ajustar opacidade"
-                  className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition sm:px-3.5 ${
+                  className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition sm:px-3 ${
                     layersPanelOpen || visibleSystemsCount > 1
-                      ? 'bg-amber-300 text-zinc-950 shadow-sm'
-                      : 'text-zinc-300 hover:bg-white/8 hover:text-white'
+                      ? 'border-white/15 bg-white/12 text-white'
+                      : 'border-transparent text-zinc-300 hover:bg-white/8 hover:text-white'
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5 shrink-0" />
-                  <span>Unir</span>
+                  <span>{t.layersCombineLabel}</span>
                   {visibleSystemsCount > 1 && (
-                    <span className="rounded-full bg-zinc-950/15 px-1.5 py-0.5 text-[10px] font-bold">
+                    <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-100">
                       {visibleSystemsCount}
                     </span>
                   )}

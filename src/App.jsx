@@ -1265,7 +1265,6 @@ export function App() {
           onToggleInvert={handleToggleCutInvert}
           onToggleGuide={handleToggleCutGuide}
           onApplyPreset={handleApplyCutPreset}
-          onOpenSectionPiece={handleOpenLabSpecimen}
           onSelectInternalStructure={handleSelectInternalStructure}
           onDisableCut={handleDisableCut}
           onClose={() => setCutPanelOpen(false)}
