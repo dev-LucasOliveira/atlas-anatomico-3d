@@ -1,6 +1,6 @@
 import { Html, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Component, Suspense, useEffect, useMemo, useRef } from 'react';
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import {
   createHighlightedAnatomyClone,
@@ -15,6 +15,18 @@ import { EXPLODE_FRAME_PRIORITY, explodeWrapperName } from './useExplodeFollow';
 const NOOP_RAYCAST = () => {};
 const DEFAULT_RAYCAST = THREE.Mesh.prototype.raycast;
 const EMPTY_CLIPPING_PLANES = [];
+const ZERO_VEC = new THREE.Vector3();
+
+const CROSSFADE_DURATION_SEC = 0.18;
+const SCALE_FROM = 0.985;
+const SCALE_PIVOT_Y = 0.96;
+const EXPLODE_DAMP_LAMBDA = 7.5;
+const OPACITY_DAMP_LAMBDA = 11.0;
+
+function easeOutCubic(t) {
+  const clamped = Math.min(1, Math.max(0, t));
+  return 1 - Math.pow(1 - clamped, 3);
+}
 
 function getOriginalNodeName(node) {
   return node?.userData?.name || node?.name || '';
@@ -44,6 +56,29 @@ function resolvePartId(object, sceneRoot) {
   return null;
 }
 
+function applyMaterialOpacity(mat, opacity) {
+  const finalOpacity = Math.min(1, Math.max(0, opacity));
+  const nextTransparent = finalOpacity < 0.995;
+  if (mat.transparent !== nextTransparent) {
+    mat.transparent = nextTransparent;
+    mat.needsUpdate = true;
+  }
+  mat.opacity = nextTransparent ? finalOpacity : 1;
+  mat.depthWrite = !nextTransparent;
+}
+
+function applyMaterialClip(mat, planes, hasClipPlane) {
+  const nextSide = hasClipPlane ? THREE.DoubleSide : (mat.userData.baseSide ?? THREE.FrontSide);
+  const hadPlanes = (mat.clippingPlanes?.length ?? 0) > 0;
+  const hasPlanes = planes.length > 0;
+  mat.clippingPlanes = planes;
+  setMaterialClipActive(mat, hasPlanes);
+  if (mat.side !== nextSide || hadPlanes !== hasPlanes) {
+    mat.side = nextSide;
+    mat.needsUpdate = true;
+  }
+}
+
 function GlbScene({
   system,
   url,
@@ -56,13 +91,28 @@ function GlbScene({
   hiddenIds,
   explodeMode,
   explodeTargetId,
+  explodeIntensity = 0.5,
+  layerOffsetX = 0,
   clipPlane,
   onSelect,
   onCatalogDiscovered,
 }) {
   const gltf = useGLTF(url, '/draco/');
   const invalidate = useThree((state) => state.invalidate);
-  const animationActiveRef = useRef(false);
+
+  const systemGroupRef = useRef(null);
+  const explodeActiveRef = useRef(false);
+  const layerOffsetXRef = useRef(0);
+  const targetLayerOffsetXRef = useRef(0);
+  const prevSelectedMeshesRef = useRef([]);
+
+  // Estado de crossfade (0 = oculto, 1 = totalmente visível)
+  // Inicia em 0 para fazer fade-in suave ao entrar na cena
+  const fadeRef = useRef({
+    progress: 0,
+    target: layer.visible ? 1 : 0,
+    active: layer.visible,
+  });
 
   const {
     clonedScene,
@@ -137,13 +187,14 @@ function GlbScene({
       }
     });
 
-    const computedOffsets = computeSystemExplodeOffsets(structuresMap.values());
+    const computedOffsets = computeSystemExplodeOffsets(structuresMap.values(), { system });
 
     const wrappersMap = new Map();
     for (const [partId, meshes] of partMeshesMap.entries()) {
       const wrapper = new THREE.Group();
       wrapper.name = explodeWrapperName(partId);
       wrapper.userData.partId = partId;
+      wrapper.userData.layerOffsetXRef = layerOffsetXRef;
       clone.add(wrapper);
       for (const mesh of meshes) {
         wrapper.attach(mesh);
@@ -181,74 +232,213 @@ function GlbScene({
     onCatalogDiscovered?.(system, discoveredStructures);
   }, [discoveredStructures, onCatalogDiscovered, system]);
 
-  useEffect(() => {
-    if (explodeMode === 'none') {
-      for (const wrapper of partWrappersMap.values()) {
-        wrapper.position.set(0, 0, 0);
+  const targetLayerOpacityRef = useRef(layer.opacity);
+  const currentLayerOpacityRef = useRef(layer.opacity);
+  const opacityAnimActiveRef = useRef(false);
+
+  const syncMaterialsOpacity = useCallback(
+    (fadeMultiplier) => {
+      const effectiveOpacity = currentLayerOpacityRef.current * fadeMultiplier;
+      for (const mat of materialPool.values()) {
+        const baseOpacity = mat.userData.baseOpacity ?? 1;
+        applyMaterialOpacity(mat, effectiveOpacity * baseOpacity);
       }
-      animationActiveRef.current = false;
+
+      for (const mesh of prevSelectedMeshesRef.current) {
+        const currentMat = mesh.material;
+        if (Array.isArray(currentMat)) {
+          currentMat.forEach((m) => applyMaterialOpacity(m, fadeMultiplier));
+        } else if (currentMat) {
+          applyMaterialOpacity(currentMat, fadeMultiplier);
+        }
+      }
+    },
+    [materialPool],
+  );
+
+  // Atualiza alvo do crossfade quando a visibilidade da camada muda
+  useEffect(() => {
+    const fade = fadeRef.current;
+    fade.target = layer.visible ? 1 : 0;
+    if (Math.abs(fade.progress - fade.target) > 1e-4) {
+      fade.active = true;
+      if (systemGroupRef.current && layer.visible) {
+        systemGroupRef.current.visible = true;
+      }
       invalidate();
-      return;
+    } else if (systemGroupRef.current) {
+      systemGroupRef.current.visible = layer.visible;
     }
+  }, [invalidate, layer.visible]);
+
+  // Atualiza alvos de separação (individual e camadas lado a lado)
+  useEffect(() => {
+    const clampedIntensity = THREE.MathUtils.clamp(explodeIntensity, 0, 1);
 
     for (const [partId, wrapper] of partWrappersMap.entries()) {
       const data = partExplodeData.get(partId);
-      let target;
-      if (explodeMode === 'all') {
-        target = data?.systemTarget ? data.systemTarget.clone() : new THREE.Vector3();
-      } else if (explodeMode === 'selected' && partId === explodeTargetId) {
-        target = data?.selectedTarget ? data.selectedTarget.clone() : new THREE.Vector3();
-      } else {
+      let target = wrapper.userData.explodeTarget;
+      if (!target) {
         target = new THREE.Vector3();
+        wrapper.userData.explodeTarget = target;
       }
-      wrapper.userData.explodeTarget = target;
+
+      if (explodeMode === 'all' && data?.systemTarget) {
+        target.copy(data.systemTarget).multiplyScalar(clampedIntensity);
+      } else if (explodeMode === 'selected' && partId === explodeTargetId && data?.selectedTarget) {
+        target.copy(data.selectedTarget);
+      } else {
+        target.set(0, 0, 0);
+      }
     }
-    animationActiveRef.current = true;
+
+    targetLayerOffsetXRef.current = explodeMode === 'layers' ? layerOffsetX : 0;
+    explodeActiveRef.current = true;
     invalidate();
   }, [
+    explodeIntensity,
     explodeMode,
     explodeTargetId,
     invalidate,
+    layerOffsetX,
     partExplodeData,
     partWrappersMap,
   ]);
 
   useFrame((_, delta) => {
-    if (!animationActiveRef.current) return;
+    const dt = Math.min(delta, 0.05);
+    let needsNextFrame = false;
+    const group = systemGroupRef.current;
 
-    let stillMoving = false;
-    const easing = 1 - Math.exp(-delta * 2.25);
-    for (const wrapper of partWrappersMap.values()) {
-      const target = wrapper.userData.explodeTarget ?? new THREE.Vector3();
-      if (wrapper.position.distanceToSquared(target) > 0.00001) {
-        wrapper.position.lerp(target, easing);
+    // 1. Crossfade (180ms, easeOutCubic) + escala sutil (0.985 -> 1) + damp de opacidade
+    const fade = fadeRef.current;
+    let shouldSyncOpacity = false;
+
+    if (opacityAnimActiveRef.current) {
+      const nextOpacity = THREE.MathUtils.damp(
+        currentLayerOpacityRef.current,
+        targetLayerOpacityRef.current,
+        OPACITY_DAMP_LAMBDA,
+        dt,
+      );
+      if (Math.abs(nextOpacity - targetLayerOpacityRef.current) > 0.002) {
+        currentLayerOpacityRef.current = nextOpacity;
+        needsNextFrame = true;
+      } else {
+        currentLayerOpacityRef.current = targetLayerOpacityRef.current;
+        opacityAnimActiveRef.current = false;
+      }
+      shouldSyncOpacity = true;
+    }
+
+    if (fade.active) {
+      const step = dt / CROSSFADE_DURATION_SEC;
+      if (fade.target > fade.progress) {
+        fade.progress = Math.min(1, fade.progress + step);
+      } else {
+        fade.progress = Math.max(0, fade.progress - step);
+      }
+
+      const eased = easeOutCubic(fade.progress);
+      syncMaterialsOpacity(eased);
+      shouldSyncOpacity = false;
+
+      if (group) {
+        const s = THREE.MathUtils.lerp(SCALE_FROM, 1, eased);
+        group.scale.setScalar(s);
+        group.position.y = SCALE_PIVOT_Y * (1 - s);
+        group.visible = fade.progress > 0.001 || fade.target > 0;
+      }
+
+      if (Math.abs(fade.progress - fade.target) <= 1e-4) {
+        fade.progress = fade.target;
+        fade.active = false;
+        const finalEased = easeOutCubic(fade.progress);
+        syncMaterialsOpacity(finalEased);
+        if (group) {
+          const finalS = THREE.MathUtils.lerp(SCALE_FROM, 1, finalEased);
+          group.scale.setScalar(finalS);
+          group.position.y = SCALE_PIVOT_Y * (1 - finalS);
+          group.visible = fade.target > 0;
+        }
+      } else {
+        needsNextFrame = true;
+      }
+    } else if (shouldSyncOpacity) {
+      syncMaterialsOpacity(easeOutCubic(fade.progress));
+    }
+
+    // 2. Separação anatômica com damp suave (inércia)
+    if (explodeActiveRef.current) {
+      let stillMoving = false;
+
+      // Deslocamento horizontal da camada inteira (modo Camadas)
+      const nextLayerX = THREE.MathUtils.damp(
+        layerOffsetXRef.current,
+        targetLayerOffsetXRef.current,
+        EXPLODE_DAMP_LAMBDA,
+        dt,
+      );
+      if (Math.abs(nextLayerX - targetLayerOffsetXRef.current) > 0.0005) {
+        layerOffsetXRef.current = nextLayerX;
         stillMoving = true;
       } else {
-        wrapper.position.copy(target);
+        layerOffsetXRef.current = targetLayerOffsetXRef.current;
+      }
+      if (group) {
+        group.position.x = layerOffsetXRef.current;
+      }
+
+      // Deslocamento controlado das peças individuais
+      for (const wrapper of partWrappersMap.values()) {
+        const target = wrapper.userData.explodeTarget ?? ZERO_VEC;
+        if (wrapper.position.distanceToSquared(target) > 0.000004) {
+          wrapper.position.x = THREE.MathUtils.damp(
+            wrapper.position.x,
+            target.x,
+            EXPLODE_DAMP_LAMBDA,
+            dt,
+          );
+          wrapper.position.y = THREE.MathUtils.damp(
+            wrapper.position.y,
+            target.y,
+            EXPLODE_DAMP_LAMBDA,
+            dt,
+          );
+          wrapper.position.z = THREE.MathUtils.damp(
+            wrapper.position.z,
+            target.z,
+            EXPLODE_DAMP_LAMBDA,
+            dt,
+          );
+          stillMoving = true;
+        } else {
+          wrapper.position.copy(target);
+        }
+      }
+
+      if (!stillMoving) {
+        explodeActiveRef.current = false;
+      } else {
+        needsNextFrame = true;
       }
     }
 
-    if (!stillMoving) {
-      animationActiveRef.current = false;
-    } else {
+    if (needsNextFrame) {
       invalidate();
     }
   }, EXPLODE_FRAME_PRIORITY);
 
-  // Atualiza opacidade/isolamento direto nos poucos materiais compartilhados do pool
+  // Atualiza alvo de opacidade/isolamento (animado suavemente via damp) e visibilidade de fáscias
   useEffect(() => {
     const isLayerDimmed = isolatedId !== null;
-    const effectiveOpacity = isLayerDimmed ? Math.min(layer.opacity, 0.12) : layer.opacity;
-
-    for (const mat of materialPool.values()) {
-      const finalOpacity = effectiveOpacity * (mat.userData.baseOpacity ?? 1);
-      const nextTransparent = finalOpacity < 0.99;
-      if (mat.transparent !== nextTransparent) {
-        mat.transparent = nextTransparent;
-        mat.needsUpdate = true;
-      }
-      mat.opacity = finalOpacity;
-      mat.depthWrite = !nextTransparent;
+    const nextTarget = isLayerDimmed ? Math.min(layer.opacity, 0.12) : layer.opacity;
+    targetLayerOpacityRef.current = nextTarget;
+    if (Math.abs(currentLayerOpacityRef.current - nextTarget) > 0.002) {
+      opacityAnimActiveRef.current = true;
+    } else {
+      currentLayerOpacityRef.current = nextTarget;
+      syncMaterialsOpacity(easeOutCubic(fadeRef.current.progress));
     }
 
     for (const [partId, meshes] of meshesByPartId.entries()) {
@@ -271,47 +461,34 @@ function GlbScene({
     invalidate,
     isolatedId,
     layer.opacity,
-    layer.visible,
-    materialPool,
     meshesByPartId,
     showFascia,
+    syncMaterialsOpacity,
     system,
   ]);
-
-  // Destaca apenas a única estrutura selecionada com um clone temporário de material
-  const prevSelectedMeshesRef = useRef([]);
 
   // Aplica/remove plano de corte anatômico no pool de materiais (e na peça destacada)
   useEffect(() => {
     const planes = clipPlane ? [clipPlane] : EMPTY_CLIPPING_PLANES;
-
-    const applyClip = (mat) => {
-      const nextSide = clipPlane ? THREE.DoubleSide : (mat.userData.baseSide ?? THREE.FrontSide);
-      const hadPlanes = (mat.clippingPlanes?.length ?? 0) > 0;
-      const hasPlanes = planes.length > 0;
-      mat.clippingPlanes = planes;
-      setMaterialClipActive(mat, hasPlanes);
-      if (mat.side !== nextSide || hadPlanes !== hasPlanes) {
-        mat.side = nextSide;
-        mat.needsUpdate = true;
-      }
-    };
+    const hasClipPlane = Boolean(clipPlane);
 
     for (const mat of materialPool.values()) {
-      applyClip(mat);
+      applyMaterialClip(mat, planes, hasClipPlane);
     }
 
     for (const mesh of prevSelectedMeshesRef.current) {
       const currentMat = mesh.material;
       if (Array.isArray(currentMat)) {
-        currentMat.forEach(applyClip);
+        currentMat.forEach((m) => applyMaterialClip(m, planes, hasClipPlane));
       } else if (currentMat) {
-        applyClip(currentMat);
+        applyMaterialClip(currentMat, planes, hasClipPlane);
       }
     }
 
     invalidate();
   }, [clipPlane, invalidate, materialPool]);
+
+  // Destaca apenas a única estrutura selecionada com um clone temporário de material
   useEffect(() => {
     const restorePrevious = () => {
       for (const mesh of prevSelectedMeshesRef.current) {
@@ -336,12 +513,19 @@ function GlbScene({
     if (highlightId) {
       const selectedMeshes = meshesByPartId.get(highlightId);
       if (selectedMeshes) {
+        const easedFade = easeOutCubic(fadeRef.current.progress);
         for (const mesh of selectedMeshes) {
           const base = mesh.userData.pooledMaterial;
           if (!base) continue;
-          mesh.material = Array.isArray(base)
+          const cloned = Array.isArray(base)
             ? base.map((m) => createHighlightedAnatomyClone(m, highlightTone))
             : createHighlightedAnatomyClone(base, highlightTone);
+          if (Array.isArray(cloned)) {
+            cloned.forEach((m) => applyMaterialOpacity(m, easedFade));
+          } else {
+            applyMaterialOpacity(cloned, easedFade);
+          }
+          mesh.material = cloned;
           prevSelectedMeshesRef.current.push(mesh);
         }
       }
@@ -358,19 +542,20 @@ function GlbScene({
     selectedId,
   ]);
 
-  if (!layer.visible) return null;
-
   return (
-    <primitive
-      object={clonedScene}
-      onClick={(e) => {
-        if (e.delta > 6) return;
-        if (clipPlane && isPointClipped(e.point, clipPlane)) return;
-        e.stopPropagation();
-        const id = resolvePartId(e.object, clonedScene);
-        if (id) onSelect(id);
-      }}
-    />
+    <group ref={systemGroupRef}>
+      <primitive
+        object={clonedScene}
+        onClick={(e) => {
+          if (!layer.visible || fadeRef.current.target === 0) return;
+          if (e.delta > 6) return;
+          if (clipPlane && isPointClipped(e.point, clipPlane)) return;
+          e.stopPropagation();
+          const id = resolvePartId(e.object, clonedScene);
+          if (id) onSelect(id);
+        }}
+      />
+    </group>
   );
 }
 

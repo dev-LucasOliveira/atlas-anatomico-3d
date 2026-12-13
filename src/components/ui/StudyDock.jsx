@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { translations } from '../../i18n/translations';
 
 export function StudyDock({
+  open = true,
   activeTab,
   selectedTitle,
   cameraBar,
@@ -49,10 +50,19 @@ export function StudyDock({
         : 'max-h-[45dvh] md:max-h-[42dvh]';
 
   return (
-    <aside className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col md:inset-x-auto md:bottom-3 md:left-1/2 md:w-[min(680px,calc(100vw-2rem))] md:-translate-x-1/2 xl:bottom-16 xl:left-auto xl:right-4 xl:top-28 xl:w-[376px] xl:translate-x-0">
-      {sheetSize !== 'full' && cameraBar}
+    <aside
+      aria-hidden={!open}
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col transition-all duration-200 ease-out md:inset-x-auto md:bottom-3 md:left-1/2 md:w-[min(680px,calc(100vw-2rem))] md:-translate-x-1/2 xl:bottom-16 xl:left-auto xl:right-4 xl:top-28 xl:w-[376px] xl:translate-x-0 ${
+        open
+          ? 'translate-y-0 opacity-100 xl:translate-x-0'
+          : 'translate-y-4 opacity-0 xl:translate-y-0 xl:translate-x-4'
+      }`}
+    >
+      {open && sheetSize !== 'full' && cameraBar}
       <section
-        className={`pointer-events-auto flex flex-col overflow-hidden rounded-t-3xl border border-b-0 border-white/12 bg-zinc-900/98 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/70 transition-[max-height] duration-200 md:rounded-2xl md:border-b md:pb-0 xl:h-full xl:max-h-none ${heightClass}`}
+        className={`flex flex-col overflow-hidden rounded-t-3xl border border-b-0 border-white/12 bg-zinc-900/98 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/70 transition-[max-height] duration-200 ease-out md:rounded-2xl md:border-b md:pb-0 xl:h-full xl:max-h-none ${
+          open ? 'pointer-events-auto' : 'pointer-events-none'
+        } ${heightClass}`}
       >
         {/* Alça superior tocável (apenas celular e tablet) */}
         <button

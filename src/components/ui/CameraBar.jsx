@@ -8,12 +8,14 @@ export function CameraBar({
   studyDockOpen,
   currentSystem,
   explodeMode,
+  explodeIntensity = 0.5,
   cutActive = false,
   cutPanelOpen = false,
   inline = false,
   onPreset,
   onExplodeSystem,
   onRestoreExploded,
+  onChangeExplodeIntensity,
   onToggleCutPanel,
 }) {
   const t = translations.pt;
@@ -39,31 +41,64 @@ export function CameraBar({
     };
   }, [viewMenuOpen]);
 
-  const hasTools = Boolean(currentSystem || explodeMode === 'all' || onToggleCutPanel);
+  const isExploded = explodeMode === 'all' || explodeMode === 'layers';
+  const hasTools = Boolean(currentSystem || isExploded || onToggleCutPanel);
+  const intensityPercent = Math.round(explodeIntensity * 100);
+
+  const explodeSlider = onChangeExplodeIntensity ? (
+    <div
+      aria-hidden={!isExploded}
+      className={`mb-2 flex justify-center transition-all duration-200 ease-out ${
+        isExploded
+          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+          : 'pointer-events-none translate-y-1.5 scale-95 opacity-0'
+      }`}
+    >
+      <div className="flex items-center gap-2.5 rounded-full border border-white/12 bg-zinc-900/95 px-3 py-1.5 shadow-xl">
+        <span className="text-[11px] font-medium text-zinc-400 select-none">
+          {explodeMode === 'layers' ? 'Camadas' : 'Separação'}
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={explodeIntensity}
+          tabIndex={isExploded ? 0 : -1}
+          aria-label="Intensidade da separação"
+          onChange={(e) => onChangeExplodeIntensity(parseFloat(e.target.value))}
+          className="h-1 w-28 cursor-pointer appearance-none rounded-full bg-zinc-700 accent-white sm:w-32"
+        />
+        <span className="w-8 text-right font-mono text-[11px] tabular-nums text-zinc-200">
+          {intensityPercent}%
+        </span>
+      </div>
+    </div>
+  ) : null;
 
   const pillBar = (
     <div className="pointer-events-auto relative flex max-w-full items-center gap-0.5 rounded-full border border-white/12 bg-zinc-900/95 p-1 shadow-xl">
-      {(currentSystem || explodeMode === 'all') && (
+      {(currentSystem || isExploded) && (
         <button
           type="button"
-          onClick={explodeMode === 'all' ? onRestoreExploded : onExplodeSystem}
-          title={explodeMode === 'all' ? t.restoreSystemLabel : t.explodeSystemLabel}
+          onClick={isExploded ? onRestoreExploded : onExplodeSystem}
+          title={isExploded ? t.restoreSystemLabel : t.explodeSystemLabel}
           className={`flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-            explodeMode === 'all'
+            isExploded
               ? 'border-white/15 bg-white/12 text-white'
               : 'border-transparent text-zinc-300 hover:bg-white/8 hover:text-white'
           }`}
         >
-          {explodeMode === 'all' ? (
+          {isExploded ? (
             <RotateCcw className="h-3.5 w-3.5 shrink-0" />
           ) : (
             <Layers className="h-3.5 w-3.5 shrink-0" />
           )}
           <span className="sm:hidden">
-            {explodeMode === 'all' ? t.restoreExplodedLabel : 'Separar'}
+            {isExploded ? t.restoreExplodedLabel : 'Separar'}
           </span>
           <span className="hidden sm:inline">
-            {explodeMode === 'all' ? t.restoreSystemLabel : t.explodeSystemLabel}
+            {isExploded ? t.restoreSystemLabel : t.explodeSystemLabel}
           </span>
         </button>
       )}
@@ -87,7 +122,7 @@ export function CameraBar({
         <span className="mx-1 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
       )}
 
-      {/* Botão Vista ▾ com popover acima do dock */}
+      {/* Botão Vista ▾ com popover suave acima do dock */}
       <div ref={viewMenuRef} className="relative">
         <button
           type="button"
@@ -106,37 +141,41 @@ export function CameraBar({
           </span>
         </button>
 
-        {viewMenuOpen && (
-          <div
-            role="menu"
-            className="absolute bottom-full right-0 z-30 mb-2 min-w-[132px] rounded-2xl border border-white/12 bg-zinc-900/98 p-1 shadow-2xl sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
-          >
-            {VIEW_PRESETS.map((preset) => {
-              const isSelected = activeView === preset;
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={isSelected}
-                  onClick={() => {
-                    setActiveView(preset);
-                    onPreset(preset);
-                    setViewMenuOpen(false);
-                  }}
-                  className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition ${
-                    isSelected
-                      ? 'border-white/15 bg-white/12 text-white'
-                      : 'border-transparent text-zinc-300 hover:bg-white/6 hover:text-white'
-                  }`}
-                >
-                  <span>{t.cameraPresets[preset]}</span>
-                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div
+          role="menu"
+          aria-hidden={!viewMenuOpen}
+          className={`absolute bottom-full right-0 z-30 mb-2 min-w-[132px] origin-bottom rounded-2xl border border-white/12 bg-zinc-900/98 p-1 shadow-2xl transition-all duration-150 ease-out sm:left-1/2 sm:right-auto sm:-translate-x-1/2 ${
+            viewMenuOpen
+              ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-1.5 scale-95 opacity-0'
+          }`}
+        >
+          {VIEW_PRESETS.map((preset) => {
+            const isSelected = activeView === preset;
+            return (
+              <button
+                key={preset}
+                type="button"
+                role="menuitemradio"
+                aria-checked={isSelected}
+                tabIndex={viewMenuOpen ? 0 : -1}
+                onClick={() => {
+                  setActiveView(preset);
+                  onPreset(preset);
+                  setViewMenuOpen(false);
+                }}
+                className={`flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                  isSelected
+                    ? 'border-white/15 bg-white/12 text-white'
+                    : 'border-transparent text-zinc-300 hover:bg-white/6 hover:text-white'
+                }`}
+              >
+                <span>{t.cameraPresets[preset]}</span>
+                {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" />}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Resetar câmera (apenas ícone com tooltip) */}
@@ -158,7 +197,8 @@ export function CameraBar({
 
   if (inline) {
     return (
-      <div className="pointer-events-none mb-2 flex justify-center px-3 xl:hidden">
+      <div className="pointer-events-none mb-2 flex flex-col items-center px-3 xl:hidden">
+        {explodeSlider}
         {pillBar}
       </div>
     );
@@ -166,12 +206,13 @@ export function CameraBar({
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 z-10 justify-center px-3 transition-all ${
+      className={`pointer-events-none fixed inset-x-0 z-10 flex-col items-center px-3 transition-all duration-200 ease-out ${
         studyDockOpen
           ? 'hidden xl:bottom-4 xl:flex'
           : 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex lg:bottom-4'
       }`}
     >
+      {explodeSlider}
       {pillBar}
     </div>
   );

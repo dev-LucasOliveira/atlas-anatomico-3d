@@ -1,4 +1,14 @@
-import { Check, Info, Layers, Microscope, Search, User, X } from 'lucide-react';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  Info,
+  Microscope,
+  Search,
+  SlidersHorizontal,
+  User,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { translations } from '../../i18n/translations';
 
@@ -31,13 +41,19 @@ export function TopBar({
   language,
   showLatinSubtitle,
   catalog,
-  activeSection,
+  layers,
   visibleSystemsCount = 1,
-  layersPanelOpen = false,
+  opacityMenuOpen = false,
+  showFascia = false,
   availableGlbs,
   onChangeAppMode,
-  onSelectSection,
-  onToggleLayersPanel,
+  onToggleSystem,
+  onIsolateSystem,
+  onToggleOpacityMenu,
+  onCloseOpacityMenu,
+  onChangeLayerOpacity,
+  onResetLayers,
+  onToggleFascia,
   onChangeLanguage,
   onToggleLatinSubtitle,
   onSelectStructure,
@@ -51,6 +67,7 @@ export function TopBar({
   const inputRef = useRef(null);
   const activeOptionRef = useRef(null);
   const langMenuRef = useRef(null);
+  const opacityMenuRef = useRef(null);
   const anyGlbLoaded = Object.values(availableGlbs).some(Boolean);
 
   const results = useMemo(() => {
@@ -90,6 +107,29 @@ export function TopBar({
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [langMenuOpen]);
+
+  useEffect(() => {
+    if (!opacityMenuOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (opacityMenuRef.current && !opacityMenuRef.current.contains(event.target)) {
+        onCloseOpacityMenu?.();
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onCloseOpacityMenu?.();
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onCloseOpacityMenu, opacityMenuOpen]);
+
+  const hasNonDefaultOpacity = SECTION_ITEMS.some(({ requiredGlb }) => {
+    const state = layers?.[requiredGlb];
+    return state?.visible && state.opacity < 0.99;
+  });
 
   const handleSearchKeyDown = (event) => {
     // Não interfere na composição de texto (IME / acentos)
@@ -206,13 +246,18 @@ export function TopBar({
         )}
       </div>
 
-      {listOpen && (
-        <div
-          id="search-results"
-          role="listbox"
-          className="custom-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-72 overflow-y-auto rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl"
-        >
-          {results.length === 0 ? (
+      <div
+        id="search-results"
+        role="listbox"
+        aria-hidden={!listOpen}
+        className={`custom-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-72 origin-top overflow-y-auto rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl transition-all duration-150 ease-out ${
+          listOpen
+            ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+            : 'pointer-events-none -translate-y-1.5 scale-[0.98] opacity-0'
+        }`}
+      >
+        {listOpen && (
+          results.length === 0 ? (
             <p className="px-3 py-3 text-center text-xs text-zinc-400">{t.noResults}</p>
           ) : (
             results.map((item, index) => (
@@ -251,9 +296,9 @@ export function TopBar({
                 </span>
               </button>
             ))
-          )}
-        </div>
-      )}
+          )
+        )}
+      </div>
     </div>
   ) : (
     <div className="hidden md:block" aria-hidden="true" />
@@ -289,71 +334,76 @@ export function TopBar({
               </span>
             </button>
 
-            {langMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl"
-              >
-                <div className="flex flex-col gap-0.5">
-                  {[
-                    { code: 'pt', label: 'Português (PT)' },
-                    { code: 'en', label: 'English (EN)' },
-                    { code: 'la', label: 'Latim (LA)' },
-                  ].map(({ code, label }) => {
-                    const isSelected = language === code;
-                    return (
-                      <button
-                        key={code}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={isSelected}
-                        onClick={() => {
-                          onChangeLanguage(code);
-                          setLangMenuOpen(false);
-                        }}
-                        className={`flex min-h-[34px] w-full items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition ${
-                          isSelected
-                            ? 'border-white/15 bg-white/12 text-white'
-                            : 'border-transparent text-zinc-300 hover:bg-white/6 hover:text-white'
-                        }`}
-                      >
-                        <span>{label}</span>
-                        {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {language !== 'la' && (
-                  <>
-                    <div className="my-1.5 border-t border-white/10" />
+            <div
+              role="menu"
+              aria-hidden={!langMenuOpen}
+              className={`absolute right-0 top-full z-40 mt-2 w-56 origin-top-right rounded-2xl border border-white/12 bg-zinc-900/98 p-1.5 shadow-2xl transition-all duration-150 ease-out ${
+                langMenuOpen
+                  ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+                  : 'pointer-events-none -translate-y-1.5 scale-95 opacity-0'
+              }`}
+            >
+              <div className="flex flex-col gap-0.5">
+                {[
+                  { code: 'pt', label: 'Português (PT)' },
+                  { code: 'en', label: 'English (EN)' },
+                  { code: 'la', label: 'Latim (LA)' },
+                ].map(({ code, label }) => {
+                  const isSelected = language === code;
+                  return (
                     <button
+                      key={code}
                       type="button"
-                      role="switch"
-                      aria-checked={showLatinSubtitle}
-                      onClick={onToggleLatinSubtitle}
-                      className="flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs text-zinc-300 transition hover:bg-white/6 hover:text-white"
+                      role="menuitemradio"
+                      aria-checked={isSelected}
+                      tabIndex={langMenuOpen ? 0 : -1}
+                      onClick={() => {
+                        onChangeLanguage(code);
+                        setLangMenuOpen(false);
+                      }}
+                      className={`flex min-h-[34px] w-full items-center justify-between rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                        isSelected
+                          ? 'border-white/15 bg-white/12 text-white'
+                          : 'border-transparent text-zinc-300 hover:bg-white/6 hover:text-white'
+                      }`}
                     >
-                      <span>{t.showLatinSublabel}</span>
-                      <span
-                        aria-hidden="true"
-                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
-                          showLatinSubtitle
-                            ? 'border-white/25 bg-white/25'
-                            : 'border-white/12 bg-white/6'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
-                            showLatinSubtitle ? 'translate-x-3.5' : 'translate-x-0.5'
-                          }`}
-                        />
-                      </span>
+                      <span>{label}</span>
+                      {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" />}
                     </button>
-                  </>
-                )}
+                  );
+                })}
               </div>
-            )}
+
+              {language !== 'la' && (
+                <>
+                  <div className="my-1.5 border-t border-white/10" />
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={showLatinSubtitle}
+                    tabIndex={langMenuOpen ? 0 : -1}
+                    onClick={onToggleLatinSubtitle}
+                    className="flex min-h-[34px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs text-zinc-300 transition hover:bg-white/6 hover:text-white"
+                  >
+                    <span>{t.showLatinSublabel}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
+                        showLatinSubtitle
+                          ? 'border-white/25 bg-white/25'
+                          : 'border-white/12 bg-white/6'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
+                          showLatinSubtitle ? 'translate-x-3.5' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <button
@@ -371,58 +421,204 @@ export function TopBar({
       {/* Busca no celular/tablet (apenas Corpo Inteiro fora do quiz ativo) */}
       {showWholeBodyControls && <div className="md:hidden">{searchBox}</div>}
 
-      {/* Linha 2: 5 Seções anatômicas (apenas Corpo Inteiro fora do quiz ativo) */}
+      {/* Linha 2: Multi-seleção direta de sistemas + popover compacto de Opacidade */}
       {showWholeBodyControls && (
         <div className="flex justify-center">
-          <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-0.5 shadow-lg">
-            {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
-              const isSelected = activeSection === id;
-              const isMissing = anyGlbLoaded && requiredGlb && !availableGlbs[requiredGlb];
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onSelectSection(id)}
-                  className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition sm:px-3 ${
-                    isSelected
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : isMissing
-                        ? 'text-zinc-500 hover:bg-white/5 hover:text-zinc-300'
-                        : 'text-zinc-300 hover:bg-white/8 hover:text-white'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-zinc-950' : dot} ${
-                      isMissing ? 'opacity-40' : ''
+          <div ref={opacityMenuRef} className="pointer-events-auto relative max-w-full">
+            <div className="no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/12 bg-zinc-900/95 p-0.5 shadow-lg">
+              {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
+                const isActive = Boolean(layers?.[requiredGlb]?.visible);
+                const isMissing = anyGlbLoaded && requiredGlb && !availableGlbs[requiredGlb];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={isActive}
+                    title={
+                      isMissing
+                        ? `${t.viewSections[id]} (modelo não carregado)`
+                        : 'Clique: alternar · Duplo clique: isolar'
+                    }
+                    onClick={() => onToggleSystem?.(requiredGlb)}
+                    onDoubleClick={() => onIsolateSystem?.(requiredGlb)}
+                    className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition sm:px-3 ${
+                      isActive
+                        ? 'border-white/25 bg-white/15 text-white'
+                        : isMissing
+                          ? 'border-transparent text-zinc-500 hover:bg-white/5 hover:text-zinc-300'
+                          : 'border-transparent text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
                     }`}
-                  />
-                  <span>{t.viewSections[id]}</span>
-                </button>
-              );
-            })}
-            {onToggleLayersPanel && (
-              <>
-                <span className="mx-0.5 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={onToggleLayersPanel}
-                  aria-pressed={layersPanelOpen}
-                  title="Combinar múltiplos sistemas e ajustar opacidade"
-                  className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition sm:px-3 ${
-                    layersPanelOpen || visibleSystemsCount > 1
-                      ? 'border-white/15 bg-white/12 text-white'
-                      : 'border-transparent text-zinc-300 hover:bg-white/8 hover:text-white'
-                  }`}
-                >
-                  <Layers className="h-3.5 w-3.5 shrink-0" />
-                  <span>{t.layersCombineLabel}</span>
-                  {visibleSystemsCount > 1 && (
-                    <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-100">
-                      {visibleSystemsCount}
-                    </span>
-                  )}
-                </button>
-              </>
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full transition-opacity ${dot} ${
+                        isActive ? 'opacity-100' : isMissing ? 'opacity-25' : 'opacity-40'
+                      }`}
+                    />
+                    <span>{t.viewSections[id]}</span>
+                  </button>
+                );
+              })}
+
+              {onToggleOpacityMenu && (
+                <>
+                  <span className="mx-0.5 h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={onToggleOpacityMenu}
+                    aria-expanded={opacityMenuOpen}
+                    aria-haspopup="dialog"
+                    title="Opacidade e camadas"
+                    className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition sm:px-3 ${
+                      opacityMenuOpen || hasNonDefaultOpacity
+                        ? 'border-white/25 bg-white/15 text-white'
+                        : 'border-transparent text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Opacidade</span>
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Popover compacto de Opacidade posicionado na esquerda para manter o modelo 3D livre */}
+            {onToggleOpacityMenu && (
+              <div
+                role="dialog"
+                aria-label="Opacidade e camadas"
+                aria-hidden={!opacityMenuOpen}
+                className={`fixed left-3 top-36 z-40 w-[276px] max-w-[calc(100vw-1.5rem)] origin-top-left rounded-2xl border border-white/12 bg-zinc-900/98 p-3 shadow-2xl transition-all duration-150 ease-out sm:left-4 md:top-14 ${
+                  opacityMenuOpen
+                    ? 'pointer-events-auto translate-x-0 scale-100 opacity-100'
+                    : 'pointer-events-none -translate-x-2 scale-[0.98] opacity-0'
+                }`}
+              >
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-xs font-semibold tracking-wide text-zinc-100">
+                    Opacidade
+                  </span>
+                  <button
+                    type="button"
+                    tabIndex={opacityMenuOpen ? 0 : -1}
+                    onClick={onResetLayers}
+                    className="rounded-lg px-2 py-0.5 text-[11px] font-medium text-zinc-400 transition hover:bg-white/8 hover:text-zinc-100"
+                  >
+                    Resetar
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {SECTION_ITEMS.map(({ id, dot, requiredGlb }) => {
+                    const state = layers?.[requiredGlb] ?? { visible: false, opacity: 1 };
+                    const isVisible = Boolean(state.visible);
+                    const isMissing = anyGlbLoaded && !availableGlbs[requiredGlb];
+                    const isLastVisible = isVisible && visibleSystemsCount <= 1;
+
+                    return (
+                      <div
+                        key={requiredGlb}
+                        className={`flex items-center gap-2 ${isMissing ? 'opacity-40' : ''}`}
+                      >
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full transition-opacity ${dot} ${
+                            isVisible ? 'opacity-100' : 'opacity-35'
+                          }`}
+                        />
+                        <span
+                          className={`w-[58px] shrink-0 truncate text-xs transition-colors ${
+                            isVisible ? 'font-medium text-zinc-100' : 'text-zinc-500'
+                          }`}
+                        >
+                          {t.viewSections[id]}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isMissing || isLastVisible}
+                          tabIndex={opacityMenuOpen ? 0 : -1}
+                          onClick={() => onToggleSystem?.(requiredGlb)}
+                          aria-label={
+                            isVisible
+                              ? `Ocultar ${t.viewSections[id]}`
+                              : `Exibir ${t.viewSections[id]}`
+                          }
+                          title={
+                            isLastVisible
+                              ? 'Mantenha ao menos 1 sistema visível'
+                              : isVisible
+                                ? `Ocultar ${t.viewSections[id]}`
+                                : `Exibir ${t.viewSections[id]}`
+                          }
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition ${
+                            isLastVisible
+                              ? 'cursor-not-allowed text-zinc-500'
+                              : isVisible
+                                ? 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                                : 'text-zinc-500 hover:bg-white/8 hover:text-zinc-300'
+                          }`}
+                        >
+                          {isVisible ? (
+                            <Eye className="h-3.5 w-3.5" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <input
+                          type="range"
+                          min={0.1}
+                          max={1}
+                          step={0.05}
+                          value={state.opacity}
+                          disabled={isMissing || !isVisible}
+                          tabIndex={opacityMenuOpen && isVisible ? 0 : -1}
+                          aria-label={`Opacidade de ${t.viewSections[id]}`}
+                          onChange={(e) =>
+                            onChangeLayerOpacity?.(requiredGlb, parseFloat(e.target.value))
+                          }
+                          className={`h-1 w-full min-w-0 flex-1 appearance-none rounded-full bg-zinc-700 accent-white transition-opacity ${
+                            isVisible ? 'cursor-pointer opacity-100' : 'cursor-not-allowed opacity-30'
+                          }`}
+                        />
+                        <span
+                          className={`w-8 shrink-0 text-right font-mono text-[11px] tabular-nums ${
+                            isVisible ? 'text-zinc-200' : 'text-zinc-600'
+                          }`}
+                        >
+                          {Math.round(state.opacity * 100)}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {onToggleFascia && (
+                  <div className="mt-2.5 border-t border-white/10 pt-2.5">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={showFascia}
+                      tabIndex={opacityMenuOpen ? 0 : -1}
+                      onClick={onToggleFascia}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-0.5 py-0.5 text-left text-[11px] text-zinc-300 transition hover:text-white"
+                    >
+                      <span>{t.showFasciaLabel}</span>
+                      <span
+                        aria-hidden="true"
+                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition ${
+                          showFascia
+                            ? 'border-white/25 bg-white/25'
+                            : 'border-white/12 bg-white/6'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
+                            showFascia ? 'translate-x-3.5' : 'translate-x-0.5'
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>

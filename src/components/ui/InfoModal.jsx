@@ -2,16 +2,20 @@ import { Monitor, Smartphone, X } from 'lucide-react';
 import { translations } from '../../i18n/translations';
 
 export function InfoModal({ open, onClose }) {
-  if (!open) return null;
   const t = translations.pt;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
-      onClick={onClose}
+      aria-hidden={!open}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 transition-opacity duration-200 ease-out ${
+        open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+      }`}
+      onClick={open ? onClose : undefined}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900/95 p-5 shadow-2xl"
+        className={`w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900/95 p-5 shadow-2xl transition-all duration-200 ease-out ${
+          open ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2 scale-[0.97] opacity-0'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-white/10 pb-3">

@@ -10,6 +10,7 @@ const SHORT_PRESET_LABELS = {
 };
 
 export function CutPlanePanel({
+  open = true,
   cutState,
   language,
   catalogById,
@@ -37,7 +38,12 @@ export function CutPlanePanel({
   return (
     <section
       aria-label={t.cutPanelTitle}
-      className={`pointer-events-auto fixed z-20 w-[calc(100vw-1.5rem)] max-w-[272px] rounded-2xl border border-white/12 bg-zinc-900/95 p-3 text-zinc-100 shadow-2xl sm:w-[272px] ${
+      aria-hidden={!open}
+      className={`fixed z-20 w-[calc(100vw-1.5rem)] max-w-[272px] rounded-2xl border border-white/12 bg-zinc-900/95 p-3 text-zinc-100 shadow-2xl transition-all duration-200 ease-out sm:w-[272px] ${
+        open
+          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+          : 'pointer-events-none translate-y-2 scale-[0.98] opacity-0'
+      } ${
         studyDockOpen
           ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 hidden xl:block'
           : 'bottom-[calc(8.25rem+env(safe-area-inset-bottom))] left-3 lg:bottom-[4.5rem] lg:left-4'

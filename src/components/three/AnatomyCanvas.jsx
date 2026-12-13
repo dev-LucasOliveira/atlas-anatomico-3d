@@ -12,11 +12,11 @@ import { LandmarkPins } from './LandmarkPins';
 import { SectionPieceScene } from './SectionPieceScene';
 import { useExplodeFollow } from './useExplodeFollow';
 
-const CAMERA_TRANSITION_MS = 650;
+const CAMERA_DAMP_LAMBDA = 7.2;
 // Pausa entre eventos de scroll que separa um gesto do seguinte
 const WHEEL_GESTURE_GAP_MS = 160;
 const MIN_DISTANCE = 0.05;
-const MAX_DISTANCE = 4.2;
+const MAX_DISTANCE = 6.5;
 
 function createStudioBackgroundTexture() {
   const size = 256;
@@ -49,9 +49,6 @@ function CameraRig({ command }) {
   const { camera, gl, invalidate } = useThree();
   const animRef = useRef({
     active: false,
-    startTime: 0,
-    startPos: new THREE.Vector3(...DEFAULT_CAMERA_POS),
-    startTarget: new THREE.Vector3(...DEFAULT_CAMERA_TARGET),
     goalPos: new THREE.Vector3(...DEFAULT_CAMERA_POS),
     goalTarget: new THREE.Vector3(...DEFAULT_CAMERA_TARGET),
   });
@@ -59,14 +56,11 @@ function CameraRig({ command }) {
   useEffect(() => {
     if (!command || !controlsRef.current) return;
     const anim = animRef.current;
-    anim.startPos.copy(camera.position);
-    anim.startTarget.copy(controlsRef.current.target);
     anim.goalPos.set(...command.position);
     anim.goalTarget.set(...command.target);
-    anim.startTime = performance.now();
     anim.active = true;
     invalidate();
-  }, [camera, command, invalidate]);
+  }, [command, invalidate]);
 
   // Zoom proporcional no cursor (mouse + trackpad suave) e pan com Shift+Scroll / horizontal
   useEffect(() => {
@@ -252,21 +246,36 @@ function CameraRig({ command }) {
     };
   }, [camera, gl, invalidate]);
 
-  useFrame(() => {
+  useFrame((state, delta) => {
     const anim = animRef.current;
     if (!anim.active || !controlsRef.current) return;
 
-    const elapsed = performance.now() - anim.startTime;
-    const t = Math.min(elapsed / CAMERA_TRANSITION_MS, 1);
-    const eased = 1 - Math.pow(1 - t, 3);
+    const dt = Math.min(delta, 0.05);
+    const controls = controlsRef.current;
+    const cam = state.camera;
 
-    camera.position.lerpVectors(anim.startPos, anim.goalPos, eased);
-    controlsRef.current.target.lerpVectors(anim.startTarget, anim.goalTarget, eased);
-    controlsRef.current.update();
+    cam.position.set(
+      THREE.MathUtils.damp(cam.position.x, anim.goalPos.x, CAMERA_DAMP_LAMBDA, dt),
+      THREE.MathUtils.damp(cam.position.y, anim.goalPos.y, CAMERA_DAMP_LAMBDA, dt),
+      THREE.MathUtils.damp(cam.position.z, anim.goalPos.z, CAMERA_DAMP_LAMBDA, dt),
+    );
 
-    if (t >= 1) {
+    controls.target.set(
+      THREE.MathUtils.damp(controls.target.x, anim.goalTarget.x, CAMERA_DAMP_LAMBDA, dt),
+      THREE.MathUtils.damp(controls.target.y, anim.goalTarget.y, CAMERA_DAMP_LAMBDA, dt),
+      THREE.MathUtils.damp(controls.target.z, anim.goalTarget.z, CAMERA_DAMP_LAMBDA, dt),
+    );
+
+    const posDone = cam.position.distanceToSquared(anim.goalPos) < 1e-6;
+    const targetDone = controls.target.distanceToSquared(anim.goalTarget) < 1e-6;
+
+    if (posDone && targetDone) {
+      cam.position.copy(anim.goalPos);
+      controls.target.copy(anim.goalTarget);
+      controls.update();
       anim.active = false;
     } else {
+      controls.update();
       invalidate();
     }
   });
@@ -402,6 +411,8 @@ export function AnatomyCanvas({
   explodeMode,
   explodeTargetId,
   explodeSystem,
+  explodeIntensity = 0.5,
+  layerExplodeOffsets,
   cutState,
   activeSectionPiece,
   hideSectionPinNames,
@@ -540,8 +551,16 @@ export function AnatomyCanvas({
                   quizHighlightId={quizHighlightId}
                   quizHighlightTone={quizHighlightTone}
                   hiddenIds={hiddenIds}
-                  explodeMode={explodeSystem === system ? explodeMode : 'none'}
+                  explodeMode={
+                    explodeMode === 'layers'
+                      ? 'layers'
+                      : explodeSystem === system
+                        ? explodeMode
+                        : 'none'
+                  }
                   explodeTargetId={explodeSystem === system ? explodeTargetId : null}
+                  explodeIntensity={explodeIntensity}
+                  layerOffsetX={layerExplodeOffsets?.[system] ?? 0}
                   clipPlane={cutState?.enabled ? clipPlane : null}
                   onSelect={(id) => onSelect(id)}
                   onCatalogDiscovered={onCatalogDiscovered}

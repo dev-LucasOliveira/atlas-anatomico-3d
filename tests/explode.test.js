@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computeSystemExplodeOffsets } from '../src/utils/explode.js';
+import {
+  getExplodeFramingCamera,
+  getPresetCamera,
+  ORGANS_CAMERA_POS,
+  ORGANS_CAMERA_TARGET,
+} from '../src/utils/camera.js';
+import {
+  computeMultiSystemOffsets,
+  computeSystemExplodeOffsets,
+} from '../src/utils/explode.js';
 
 function makeBodyEntries() {
   const entries = [];
@@ -81,4 +90,57 @@ test('abertura lateral dos pés é simétrica mesmo com muitas peças na cabeça
 
   assert.ok(Math.abs(leftOff[0] + rightOff[0]) < 0.001, 'abertura X dos pés deve ser simétrica');
   assert.ok(Math.abs(leftOff[1] - rightOff[1]) < 0.001, 'altura Y dos pés deve ser igual');
+});
+
+test('cabeça respeita limite vertical máximo para não cruzar a barra superior', () => {
+  const entries = makeBodyEntries();
+  const maxOriginalY = Math.max(...entries.map((e) => e.bounds.max[1]));
+  const offsets = computeSystemExplodeOffsets(entries, { system: 'skeletal' });
+
+  for (const entry of entries) {
+    const { systemOffset } = offsets.get(entry.id);
+    assert.ok(
+      entry.bounds.max[1] + systemOffset[1] <= maxOriginalY + 0.0801,
+      `${entry.id} subiu além do limite superior seguro`,
+    );
+  }
+});
+
+test('músculos têm separação mais contida e organizada que ossos', () => {
+  const entries = makeBodyEntries();
+  const boneOffsets = computeSystemExplodeOffsets(entries, { system: 'skeletal' });
+  const muscleOffsets = computeSystemExplodeOffsets(entries, { system: 'muscular' });
+
+  const boneLegX = Math.abs(boneOffsets.get('leg_long.l').systemOffset[0]);
+  const muscleLegX = Math.abs(muscleOffsets.get('leg_long.l').systemOffset[0]);
+
+  assert.ok(
+    muscleLegX < boneLegX,
+    'deslocamento lateral dos músculos deve ser menor que o dos ossos',
+  );
+});
+
+test('modo camadas separa múltiplos sistemas lado a lado simetricamente no eixo X', () => {
+  const offsets = computeMultiSystemOffsets(['skeletal', 'muscular', 'vascular'], 0.5);
+  assert.ok(offsets.skeletal < 0, 'primeiro sistema vai para esquerda');
+  assert.equal(offsets.muscular, 0, 'sistema central permanece no eixo X = 0');
+  assert.ok(offsets.vascular > 0, 'último sistema vai para direita');
+  assert.ok(
+    Math.abs(offsets.skeletal + offsets.vascular) < 1e-9,
+    'deslocamento lateral entre sistemas deve ser simétrico',
+  );
+});
+
+test('enquadramento de órgãos centraliza o tronco e auto-enquadramento recua câmera', () => {
+  const organsCam = getPresetCamera('front', { organsOnly: true });
+  assert.deepEqual(organsCam.position, ORGANS_CAMERA_POS);
+  assert.deepEqual(organsCam.target, ORGANS_CAMERA_TARGET);
+
+  const layersCam = getExplodeFramingCamera({
+    visibleSystems: ['skeletal', 'muscular', 'vascular', 'organs'],
+    explodeMode: 'layers',
+    intensity: 0.5,
+    viewportAspect: 16 / 9,
+  });
+  assert.ok(layersCam.position[2] >= 3.05, 'câmera deve recuar ao separar múltiplas camadas');
 });
