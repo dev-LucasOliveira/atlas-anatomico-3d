@@ -1,49 +1,60 @@
-# Atlas Anatômico 3D
+# Morfos 3D — Atlas Anatômico 3D
 
-Visualizador web interativo de anatomia humana em 3D (React + Three.js / React Three Fiber + Tailwind CSS), pensado para funcionar em **notebooks, tablets e celulares**.
+Visualizador web interativo de anatomia humana em 3D voltado para estudantes de medicina, docentes e profissionais de saúde, com suporte a desktop, tablet e celular.
 
-## Recursos
-- **4 camadas anatômicas reais (Z-Anatomy em `.glb` com compressão Draco):**
-  - Sistema Esquelético (`skeleton.glb`)
-  - Sistema Muscular (`muscles.glb`)
-  - Sistema Cardiovascular — Veias, Artérias e Coração (`vessels.glb`)
-  - Órgãos Viscerais (`organs.glb`)
-- **5 seções rápidas:** *Só Ossos*, *Só Músculos*, *Veias e Artérias*, *Só Órgãos* e *Tudo (sem pele)*, com carregamento sob demanda por camada.
-- **Multilíngue na Web:** alternância instantânea entre **Português**, **Inglês** e **Latim** (Terminologia Anatômica), com busca sem acento.
-- **Acidentes Anatômicos 3D:** pins interativos sobre os principais ossos com nome em PT/EN/Latim, descrição e foco automático da câmera.
-- **Ferramentas de estudo:** isolamento de estrutura, controle de opacidade por camada, exibição opcional de fáscias/membranas e botões rápidos de câmera.
+## Principais Recursos
+- **Atlas 3D (Corpo Inteiro):** 5 camadas sistêmicas reais em `.glb` com compressão Draco (*Ossos*, *Músculos*, *Vasos*, *Nervos* e *Órgãos*), carregamento sob demanda, controle de opacidade, isolamento, ocultação e separação anatômica (*Realçar*).
+- **Acidentes Anatômicos 3D:** pins interativos sobre os principais ossos com nomenclatura multilíngue (**Português**, **Inglês** e **Latim** — *Terminologia Anatomica*) e foco suave da câmera.
+- **Corte Anatômico:** planos de corte em tempo real (sagital, coronal e axial) com presets clínicos.
+- **Laboratório Anatômico:** peças de corte/dissecação com pins mapeados e **Modo Prova** para revisão prática.
+- **Quiz 3D:** modos *Encontre no 3D* e *Identifique a estrutura* com filtros por sistema e região, dicas progressivas e revisão pós-quiz.
+- **Tutor IA Anatômico:** chat em streaming (SSE) via Gemini com contexto 3D, Modo Consulta Geral, histórico salvo localmente e **Entity Linking (IA → 3D)** que transforma estruturas e acidentes citados nas respostas em links clicáveis para focar direto no modelo 3D.
+
+## Stack Técnica
+- **Frontend:** React 19 (JavaScript puro), Vite 8, Tailwind CSS v4, Lucide Icons
+- **3D / WebGL:** Three.js, React Three Fiber, Drei, compressão Draco, AgX Tone Mapping e iluminação procedural de estúdio clínico
+- **Backend / IA:** Vercel Serverless Function (`api/chat.js`) com Google Gemini API (SSE)
+- **Qualidade:** `oxlint`, `node --test`
 
 ## Como rodar localmente
 
-Requisitos: **Node.js (LTS)**.
+### Pré-requisitos
+- **Node.js 20+** (LTS)
+- Uma chave da API do Google Gemini (`GEMINI_API_KEY`) para habilitar o **Tutor IA** (o restante do atlas 3D funciona sem a chave).
 
-```powershell
-npm install
-npm run dev -- --host
-```
-
-O comando `--host` libera o acesso pela rede Wi-Fi local para testar também no celular ou tablet.
+### Passo a passo
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Crie o arquivo `.env.local` a partir do modelo `.env.example` e informe sua chave:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Edite `.env.local`:
+   ```env
+   GEMINI_API_KEY=sua_chave_aqui
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+3. Inicie o servidor de desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+   *(Para testar também no celular/tablet na mesma rede Wi-Fi, use `npm run dev -- --host`.)*
 
 ### Scripts disponíveis
-- `npm run dev` — servidor de desenvolvimento Vite
-- `npm run lint` — verificação de código com `oxlint`
+- `npm run dev` — servidor de desenvolvimento Vite (inclui rota local `/api/chat`)
+- `npm run lint` — verificação estática com `oxlint`
+- `npm test` — suíte de testes unitários com `node --test`
 - `npm run build` — build de produção em `dist/`
-- `npm run preview` — pré-visualização local do build de produção
+- `npm run preview` — pré-visualização local do build
 
-## Fluxo de Git e Pull Requests
-- Atualizações diretas do mantenedor podem ir direto para a branch `main`.
-- Para novas funcionalidades maiores ou contribuições externas via **Pull Request**:
-  1. Crie uma branch a partir da `main`:
-     ```powershell
-     git checkout -b feat/nome-da-funcionalidade
-     ```
-  2. Faça seus commits e envie a branch:
-     ```powershell
-     git push -u origin feat/nome-da-funcionalidade
-     ```
-  3. Abra o **Pull Request** no GitHub para `main` (o GitHub Actions executa `npm run lint` e `npm run build` automaticamente).
+## Licença
 
-## Créditos e Licenças dos Modelos 3D
-Os modelos 3D presentes em `public/models/` são derivados dos seguintes projetos abertos:
-- **Z-Anatomy** (https://www.z-anatomy.com/ · https://github.com/Z-Anatomy/Models-of-human-anatomy), licenciado sob **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**.
-- **BodyParts3D**, © The Database Center for Life Science (DBCLS) (http://lifesciencedb.jp/bp3d/), licenciado sob **Creative Commons Attribution-ShareAlike 2.1 Japan (CC BY-SA 2.1 JP)**.
+Este projeto adota licenciamento separado entre **código-fonte** e **modelos 3D de terceiros**:
+
+- **Código-fonte:** licenciado sob a **GNU Affero General Public License v3.0 (AGPL-3.0)** — Copyright © 2026 [PEDRO OLIVEIRA]. Consulte o arquivo [LICENSE](./LICENSE) para o texto completo.
+- **Modelos 3D e ativos anatômicos:** **não** são cobertos pela AGPL-3.0. Cada modelo segue a licença Creative Commons original de seu respectivo autor (`CC BY-SA 4.0`, `CC BY-SA 2.1 JP`, `CC BY 4.0`), conforme detalhado em [CREDITS.md](./CREDITS.md).
+  - *Nota:* modelos eventualmente marcados como **`CC BY-NC`** são restritos exclusivamente a uso educacional e não comercial.
+
+> **Aviso educacional:** o conteúdo deste atlas e as respostas do Tutor IA têm finalidade estritamente educacional e não substituem avaliação, diagnóstico ou conduta médica para pacientes reais.

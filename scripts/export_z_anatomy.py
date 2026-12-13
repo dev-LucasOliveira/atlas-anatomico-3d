@@ -5,7 +5,10 @@ import traceback
 import bpy
 from mathutils import Vector
 
-PROJECT_DIR = r"C:\Users\jjjoa\OneDrive\Documentos\projeto2027"
+PROJECT_DIR = os.environ.get(
+    "PROJECT_DIR",
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+)
 SCRIPTS_DIR = os.path.join(PROJECT_DIR, "scripts")
 MODELS_DIR = os.path.join(PROJECT_DIR, "public", "models")
 

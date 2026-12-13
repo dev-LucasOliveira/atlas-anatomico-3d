@@ -1,6 +1,6 @@
 export const translations = {
   pt: {
-    appTitle: 'Atlas Anatômico 3D',
+    appTitle: 'Morfos 3D',
     searchPlaceholder: 'Buscar osso, músculo, vaso, nervo ou órgão...',
     noResults: 'Nenhuma estrutura encontrada.',
     layersTitle: 'Camadas',
@@ -185,7 +185,7 @@ export const translations = {
     cutInternalListLabel: 'Estruturas internas neste corte',
   },
   en: {
-    appTitle: '3D Anatomy Atlas',
+    appTitle: 'Morfos 3D',
     searchPlaceholder: 'Search bone, muscle, vessel, nerve, or organ...',
     noResults: 'No anatomical structure found.',
     layersTitle: 'Layers',
@@ -335,7 +335,7 @@ export const translations = {
       'Educational use only. Does not replace medical evaluation or clinical judgment for real patients.',
   },
   la: {
-    appTitle: 'Atlas Anatomicus 3D',
+    appTitle: 'Morfos 3D',
     searchPlaceholder: 'Quaere os, musculum, vas, nervum, organum...',
     noResults: 'Nulla structura inventa est.',
     layersTitle: 'Strata',

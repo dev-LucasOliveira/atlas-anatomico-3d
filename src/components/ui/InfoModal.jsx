@@ -1,5 +1,13 @@
-import { Monitor, Smartphone, X } from 'lucide-react';
+import { ExternalLink, Monitor, Scale, Smartphone, X } from 'lucide-react';
+import { LAB_SPECIMENS } from '../../data/labSpecimens';
 import { translations } from '../../i18n/translations';
+
+const LICENSE_LINKS = {
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  'CC BY-NC 4.0': 'https://creativecommons.org/licenses/by-nc/4.0/',
+  'CC BY-NC-SA 4.0': 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+};
 
 export function InfoModal({ open, onClose }) {
   const t = translations.pt;
@@ -13,13 +21,18 @@ export function InfoModal({ open, onClose }) {
       onClick={open ? onClose : undefined}
     >
       <div
-        className={`w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900/95 p-5 shadow-2xl transition-all duration-200 ease-out ${
+        className={`flex max-h-[86dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/98 shadow-2xl transition-all duration-200 ease-out ${
           open ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2 scale-[0.97] opacity-0'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <h2 className="text-sm font-semibold text-zinc-100">{t.infoModalTitle}</h2>
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <Scale className="h-4 w-4 text-zinc-400" />
+            <h2 className="text-sm font-semibold text-zinc-100">
+              Créditos, Licenças &amp; Controles
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -30,31 +43,50 @@ export function InfoModal({ open, onClose }) {
           </button>
         </div>
 
-        <div className="mt-4 space-y-4 text-xs text-zinc-300">
+        <div className="custom-scrollbar space-y-4 overflow-y-auto px-5 py-4 text-xs text-zinc-300">
+          {/* Projeto e Licença do Código */}
           <div>
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              {t.controlsSectionTitle}
+              Código-Fonte &amp; Licença
             </h3>
-            <div className="mt-2 space-y-2 rounded-xl border border-white/5 bg-zinc-950/60 p-3">
-              <div className="flex items-start gap-2.5">
-                <Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                <p className="leading-relaxed">{t.controlsHintDesktop}</p>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                <p className="leading-relaxed">{t.controlsHintMobile}</p>
-              </div>
+            <div className="mt-2 space-y-2 rounded-xl border border-white/8 bg-zinc-950/60 p-3 leading-relaxed text-zinc-400">
+              <p>
+                <strong className="text-zinc-100">Morfos 3D</strong> — Copyright © 2026{' '}
+                <span className="text-zinc-200">[PEDRO OLIVEIRA]</span>.
+              </p>
+              <p>
+                Código-fonte aberto sob{' '}
+                <a
+                  href="https://www.gnu.org/licenses/agpl-3.0.html"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-zinc-200 underline decoration-white/30 hover:text-white"
+                >
+                  GNU AGPL-3.0
+                </a>
+                . Os modelos 3D abaixo seguem licenças próprias de seus autores.
+              </p>
+              <a
+                href="https://github.com/dev-PedroOliveira/atlas-anatomico-3d"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-300 underline decoration-white/25 transition hover:text-white"
+              >
+                <span>Repositório no GitHub</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
           </div>
 
+          {/* Créditos dos Modelos 3D */}
           <div>
             <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              {t.creditsSectionTitle}
+              {t.creditsSectionTitle} (Modelos 3D)
             </h3>
-            <div className="mt-2 space-y-2 rounded-xl border border-white/5 bg-zinc-950/60 p-3 leading-relaxed text-zinc-400">
+            <div className="mt-2 space-y-2 rounded-xl border border-white/8 bg-zinc-950/60 p-3 leading-relaxed text-zinc-400">
               <p>
-                <strong className="text-zinc-200">Z-Anatomy</strong> — Open-source 3D human anatomy
-                atlas, licenciado sob{' '}
+                <strong className="text-zinc-200">Z-Anatomy</strong> (Corpo Inteiro — 5 camadas) —
+                licenciado sob{' '}
                 <a
                   href="https://creativecommons.org/licenses/by-sa/4.0/"
                   target="_blank"
@@ -66,8 +98,8 @@ export function InfoModal({ open, onClose }) {
                 .
               </p>
               <p>
-                <strong className="text-zinc-200">BodyParts3D</strong>, © The Database Center for
-                Life Science (DBCLS), licenciado sob{' '}
+                <strong className="text-zinc-200">BodyParts3D</strong>, © DBCLS — base anatômica
+                licenciada sob{' '}
                 <a
                   href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en"
                   target="_blank"
@@ -78,22 +110,54 @@ export function InfoModal({ open, onClose }) {
                 </a>
                 .
               </p>
-              <p>
-                <strong className="text-zinc-200">Man Hummus</strong> (AnatomyNUIG) e{' '}
-                <strong className="text-zinc-200">Vascular Brain Model</strong> (larevalo) — peças
-                em corte sagital licenciadas sob{' '}
-                <a
-                  href="https://creativecommons.org/licenses/by/4.0/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-zinc-200 underline decoration-white/30 hover:text-white"
-                >
-                  CC BY 4.0
-                </a>
-                .
-              </p>
+              {LAB_SPECIMENS.map((specimen) => {
+                const credit = specimen.credit;
+                if (!credit) return null;
+                const licenseUrl = LICENSE_LINKS[credit.license];
+                return (
+                  <p key={specimen.id}>
+                    <strong className="text-zinc-200">{credit.title}</strong> ({credit.author} ·{' '}
+                    {credit.source}) —{' '}
+                    {licenseUrl ? (
+                      <a
+                        href={licenseUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-zinc-200 underline decoration-white/30 hover:text-white"
+                      >
+                        {credit.license}
+                      </a>
+                    ) : (
+                      <span className="text-zinc-200">{credit.license}</span>
+                    )}
+                    .
+                  </p>
+                );
+              })}
             </div>
           </div>
+
+          {/* Controles 3D */}
+          <div>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              {t.controlsSectionTitle}
+            </h3>
+            <div className="mt-2 space-y-2 rounded-xl border border-white/8 bg-zinc-950/60 p-3">
+              <div className="flex items-start gap-2.5">
+                <Monitor className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                <p className="leading-relaxed">{t.controlsHintDesktop}</p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                <p className="leading-relaxed">{t.controlsHintMobile}</p>
+              </div>
+            </div>
+          </div>
+
+          <p className="border-t border-white/8 pt-3 text-[10px] leading-relaxed text-zinc-500">
+            Uso estritamente educacional. Este atlas e o Tutor IA não substituem avaliação clínica,
+            diagnóstico ou prescrição médica para pacientes reais.
+          </p>
         </div>
       </div>
     </div>

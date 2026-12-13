@@ -4,7 +4,10 @@ import re
 import traceback
 import bpy
 
-PROJECT_DIR = r"C:\Users\jjjoa\OneDrive\Documentos\projeto2027"
+PROJECT_DIR = os.environ.get(
+    "PROJECT_DIR",
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+)
 NERVOUS_RAW_GLB = os.path.join(PROJECT_DIR, "public", "models", "nervous_raw.glb")
 STATUS_JSON = os.path.join(PROJECT_DIR, "scripts", "export_nervous_status.json")
 
