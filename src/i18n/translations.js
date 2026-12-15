@@ -158,6 +158,9 @@ export const translations = {
     aiTutorLoading: 'Analisando...',
     aiTutorRequestError: 'Não foi possível enviar a pergunta.',
     aiTutorUnavailable: 'O tutor IA ainda não está disponível neste endereço.',
+    installApp: 'Instalar app',
+    installIosHelp: 'No iPhone ou iPad: toque em Compartilhar e depois em “Adicionar à Tela de Início”.',
+    aiTutorOffline: 'Sem internet: o Tutor IA precisa de conexão.',
     aiTutorDisclaimer:
       'Uso educacional. Não substitui avaliação ou conduta médica para pacientes reais.',
     studyButton: 'Estudar',
@@ -345,6 +348,9 @@ export const translations = {
     aiTutorLoading: 'Thinking...',
     aiTutorRequestError: 'Could not send your question.',
     aiTutorUnavailable: 'AI Tutor is not available at this address yet.',
+    installApp: 'Install app',
+    installIosHelp: 'On iPhone or iPad: tap Share, then “Add to Home Screen”.',
+    aiTutorOffline: 'You are offline: the AI Tutor needs a connection.',
     aiTutorDisclaimer:
       'Educational use only. Does not replace medical evaluation or clinical judgment for real patients.',
   },
