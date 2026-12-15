@@ -5,6 +5,7 @@ import { LAB_SPECIMENS } from '../data/labSpecimens';
 const MODEL_CACHE = 'morfos-models';
 
 let installEvent = null;
+let installed = false;
 const listeners = new Set();
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -12,12 +13,19 @@ export function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
 
-export function isIos() {
+/** Qual passo a passo mostrar quando o navegador não instala com um clique. */
+export function getInstallPlatform() {
+  const ua = navigator.userAgent;
   // iPadOS se apresenta como Mac, mas tem tela de toque
-  return (
-    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
-  );
+  if (/iphone|ipad|ipod/i.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1)) {
+    return 'ios';
+  }
+  if (/android/i.test(ua)) return 'android';
+  if (/firefox/i.test(ua)) return 'firefox';
+  if (ua.includes('Macintosh') && ua.includes('Safari') && !/chrome|chromium|edg\//i.test(ua)) {
+    return 'macSafari';
+  }
+  return 'desktop';
 }
 
 /** Baixa os modelos que faltam para o app instalado funcionar sem internet. */
@@ -46,6 +54,7 @@ export function initPwa() {
   });
   window.addEventListener('appinstalled', () => {
     installEvent = null;
+    installed = true;
     notify();
     downloadModels();
   });
@@ -58,6 +67,7 @@ export function subscribeInstall(listener) {
 }
 
 export const canPromptInstall = () => installEvent !== null;
+export const wasInstalled = () => installed;
 
 export async function promptInstall() {
   const event = installEvent;
